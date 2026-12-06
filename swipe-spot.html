@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambarawa Swipe — SPOT</title>
+<style>
+  :root { --up:#16a34a; --down:#dc2626; --flat:#6b7280; --warn:#f59e0b;
+           --bg:#0f172a; --card:#1e293b; --txt:#e2e8f0; --muted:#94a3b8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt);
+          font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:1400px; margin:0 auto; padding:28px 20px 48px; }
+  h1 { font-size:1.35rem; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:0.82rem; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid #334155; border-radius:12px;
+           padding:6px 0; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:0.86rem;
+           white-space:nowrap; }
+  thead th { color:var(--muted); font-weight:600; padding:10px 12px;
+              border-bottom:1px solid #334155; font-size:0.72rem;
+              text-transform:uppercase; letter-spacing:0.03em; text-align:right; }
+  thead th:first-child { text-align:left; }
+  tbody td { padding:10px 12px; border-bottom:1px solid #263449; }
+  tbody tr:last-child td { border-bottom:0; }
+  tbody tr:hover { background:#243349; }
+  tr.dim { color:var(--muted); }
+  td.acct { font-weight:600; text-align:left; }
+  td.r { text-align:right; font-variant-numeric:tabular-nums; }
+  td.c { text-align:center; }
+  .up { color:var(--up); } .down { color:var(--down); }
+  .flat { color:var(--flat); } .warn { color:var(--warn); font-weight:600; }
+  .note { color:var(--muted); font-size:0.78rem; margin-top:14px; line-height:1.6; }
+  thead th[data-sort] { cursor:pointer; user-select:none; }
+  thead th[data-sort]:hover { color:var(--txt); }
+  thead th.sort-active { color:#7dd3fc; }
+  thead th .sort-ind { opacity:0.35; font-size:0.65rem; margin-left:3px; }
+  thead th.sort-active .sort-ind { opacity:1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Ambarawa Swipe — SPOT</h1>
+  <div class="sub">Generated 2026-12-07 00:00:00 WIB (2026-12-06 17:00:00 UTC) · 10 account(s) · refresh every 10 min</div>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th data-sort="account">account</th><th class="c">en</th>
+          <th class="r" data-sort="days">days</th>
+          <th class="r" data-sort="start-eq">start_eq</th>
+          <th class="r" data-sort="equity">equity</th>
+          <th class="r" data-sort="total">total</th>
+          <th class="r" data-sort="pnl">pnl</th>
+          <th class="r" data-sort="ec">ec</th>
+          <th class="r" data-sort="own">own</th>
+          <th class="r" data-sort="basis">basis</th>
+          <th class="r" data-sort="alltime-usd">ALLTIME$</th>
+          <th class="r sort-active" data-sort="alltime">ALLTIME%</th>
+          <th class="r" data-sort="today">today%</th>
+          <th class="r" data-sort="fbb">fbb</th>
+          <th class="r" data-sort="unreal">unreal$</th>
+          <th class="r" data-sort="unreal-pct">unreal%</th>
+          <th class="c">gate</th>
+          <th class="r" data-sort="swat">swAT%</th>
+          <th class="r" data-sort="sw">sw%</th>
+          <th class="c" data-sort="fire">fire?</th>
+          <th class="c">phase</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-s-account="bima" data-s-days="67" data-s-start-eq="500.0" data-s-equity="291.562276" data-s-total="500.0" data-s-pnl="0.0" data-s-ec="0.0" data-s-own="291.562276" data-s-basis="500.0" data-s-alltime-usd="-208.437724" data-s-alltime="-41.6875448" data-s-today="-2.7647225154091153" data-s-fbb="359.6757" data-s-unreal="-189.62958999999998" data-s-unreal-pct="-52.72238018859766" data-s-swat="1.5" data-s-sw="2.0" data-s-fire="1"><td class="acct">bima</td><td class="c">Y</td><td class="r">67d</td><td class="r">500.00</td><td class="r">291.56</td><td class="r">500.00</td><td class="r flat">+0.00%</td><td class="r">0.00</td><td class="r">291.56</td><td class="r">500.00</td><td class="r down">-208.44</td><td class="r down">-41.69%</td><td class="r down">-2.76%</td><td class="r">359.68</td><td class="r down">-189.63</td><td class="r down">-52.72%</td><td class="c down" title="own 291.56 ≤ basis 500.00">BLOCK</td><td class="r">+1.50%</td><td class="r">+2.00%</td><td class="c flat">~sw</td><td class="c">-</td></tr>
+        <tr data-s-account="dian" data-s-days="58" data-s-start-eq="1280.0" data-s-equity="860.744357" data-s-total="1280.0" data-s-pnl="0.0" data-s-ec="128.0" data-s-own="732.744357" data-s-basis="1280.0" data-s-alltime-usd="-547.255643" data-s-alltime="-42.754347109375" data-s-today="-0.09609113494669662" data-s-fbb="895.852" data-s-unreal="-546.7667499999999" data-s-unreal-pct="-61.03315614632773" data-s-swat="1.5" data-s-sw="2.0" data-s-fire="1"><td class="acct">dian</td><td class="c">Y</td><td class="r">58d</td><td class="r">1,280.00</td><td class="r">860.74</td><td class="r">1,280.00</td><td class="r flat">+0.00%</td><td class="r">128.00</td><td class="r">732.74</td><td class="r">1,280.00</td><td class="r down">-547.26</td><td class="r down">-42.75%</td><td class="r down">-0.10%</td><td class="r">895.85</td><td class="r down">-546.77</td><td class="r down">-61.03%</td><td class="c down" title="own 732.74 ≤ basis 1280.00">BLOCK</td><td class="r">+1.50%</td><td class="r">+2.00%</td><td class="c flat">~sw</td><td class="c">idle</td></tr>
+        <tr data-s-account="azel" data-s-days="66" data-s-start-eq="2000.0" data-s-equity="1088.539891" data-s-total="2000.0" data-s-pnl="0.0" data-s-ec="0.0" data-s-own="1088.539891" data-s-basis="2000.0" data-s-alltime-usd="-911.4601090000001" data-s-alltime="-45.573005450000004" data-s-today="-0.01666564413686451" data-s-fbb="1346.0497" data-s-unreal="-891.2593300000001" data-s-unreal-pct="-66.21295855569078" data-s-swat="1.5" data-s-sw="2.0" data-s-fire="1"><td class="acct">azel</td><td class="c">Y</td><td class="r">66d</td><td class="r">2,000.00</td><td class="r">1,088.54</td><td class="r">2,000.00</td><td class="r flat">+0.00%</td><td class="r">0.00</td><td class="r">1,088.54</td><td class="r">2,000.00</td><td class="r down">-911.46</td><td class="r down">-45.57%</td><td class="r down">-0.02%</td><td class="r">1,346.05</td><td class="r down">-891.26</td><td class="r down">-66.21%</td><td class="c down" title="own 1088.54 ≤ basis 2000.00">BLOCK</td><td class="r">+1.50%</td><td class="r">+2.00%</td><td class="c flat">~sw</td><td class="c">-</td></tr>
+        <tr data-s-account="imelda" data-s-days="70" data-s-start-eq="3000.0" data-s-equity="2205.816003" data-s-total="3000.0" data-s-pnl="0.0" data-s-ec="600.0" data-s-own="1605.816003" data-s-basis="3000.0" data-s-alltime-usd="-1394.183997" data-s-alltime="-46.4727999" data-s-today="5.787108167025914" data-s-fbb="2210.4988" data-s-unreal="-1393.5492699999998" data-s-unreal-pct="-63.04229932176393" data-s-swat="1.5" data-s-sw="2.0" data-s-fire="1"><td class="acct">imelda</td><td class="c">Y</td><td class="r">70d</td><td class="r">3,000.00</td><td class="r">2,205.82</td><td class="r">3,000.00</td><td class="r flat">+0.00%</td><td class="r">600.00</td><td class="r">1,605.82</td><td class="r">3,000.00</td><td class="r down">-1,394.18</td><td class="r down">-46.47%</td><td class="r up">+5.79%</td><td class="r">2,210.50</td><td class="r down">-1,393.55</td><td class="r down">-63.04%</td><td class="c down" title="own 1605.82 ≤ basis 3000.00">BLOCK</td><td class="r">+1.50%</td><td class="r">+2.00%</td><td class="c flat">~sw</td><td class="c">idle</td></tr>
+        <tr data-s-account="setiaji" data-s-days="62" data-s-start-eq="500.0" data-s-equity="310.149835" data-s-total="500.0" data-s-pnl="0.0" data-s-ec="45.0" data-s-own="265.149835" data-s-basis="500.0" data-s-alltime-usd="-234.850165" data-s-alltime="-46.970033" data-s-today="0.49975196583240017" data-s-fbb="352.0211" data-s-unreal="-230.8782718" data-s-unreal-pct="-65.58648666230519" data-s-swat="1.5" data-s-sw="2.0" data-s-fire="1"><td class="acct">setiaji</td><td class="c">Y</td><td class="r">62d</td><td class="r">500.00</td><td class="r">310.15</td><td class="r">500.00</td><td class="r flat">+0.00%</td><td class="r">45.00</td><td class="r">265.15</td><td class="r">500.00</td><td class="r down">-234.85</td><td class="r down">-46.97%</td><td class="r up">+0.50%</td><td class="r">352.02</td><td class="r down">-230.88</td><td class="r down">-65.59%</td><td class="c down" title="own 265.15 ≤ basis 500.00">BLOCK</td><td class="r">+1.50%</td><td class="r">+2.00%</td><td class="c flat">~sw</td><td class="c">idle</td></tr>
+        <tr data-s-account="christine" data-s-days="58" data-s-start-eq="2000.0" data-s-equity="1044.451253" data-s-total="2000.0" data-s-pnl="0.0" data-s-ec="0.0" data-s-own="1044.451253" data-s-basis="2000.0" data-s-alltime-usd="-955.548747" data-s-alltime="-47.77743735" data-s-today="4.605872089581353" data-s-fbb="1215.5319" data-s-unreal="-956.1061199999997" data-s-unreal-pct="-78.65742725468576" data-s-swat="1.5" data-s-sw="2.0" data-s-fire="1"><td class="acct">christine</td><td class="c">Y</td><td class="r">58d</td><td class="r">2,000.00</td><td class="r">1,044.45</td><td class="r">2,000.00</td><td class="r flat">+0.00%</td><td class="r">0.00</td><td class="r">1,044.45</td><td class="r">2,000.00</td><td class="r down">-955.55</td><td class="r down">-47.78%</td><td class="r up">+4.61%</td><td class="r">1,215.53</td><td class="r down">-956.11</td><td class="r down">-78.66%</td><td class="c down" title="own 1044.45 ≤ basis 2000.00">BLOCK</td><td class="r">+1.50%</td><td class="r">+2.00%</td><td class="c flat">~sw</td><td class="c">-</td></tr>
+        <tr data-s-account="alvina" data-s-days="65" data-s-start-eq="790.0" data-s-equity="411.630419" data-s-total="790.0" data-s-pnl="0.0" data-s-ec="0.0" data-s-own="411.630419" data-s-basis="790.0" data-s-alltime-usd="-378.369581" data-s-alltime="-47.894883670886074" data-s-today="-3.3252499549272097" data-s-fbb="568.1583" data-s-unreal="-359.06131000000005" data-s-unreal-pct="-63.19740642704683" data-s-swat="1.5" data-s-sw="2.0" data-s-fire="1"><td class="acct">alvina</td><td class="c">Y</td><td class="r">65d</td><td class="r">790.00</td><td class="r">411.63</td><td class="r">790.00</td><td class="r flat">+0.00%</td><td class="r">0.00</td><td class="r">411.63</td><td class="r">790.00</td><td class="r down">-378.37</td><td class="r down">-47.89%</td><td class="r down">-3.33%</td><td class="r">568.16</td><td class="r down">-359.06</td><td class="r down">-63.20%</td><td class="c down" title="own 411.63 ≤ basis 790.00">BLOCK</td><td class="r">+1.50%</td><td class="r">+2.00%</td><td class="c flat">~sw</td><td class="c">-</td></tr>
+        <tr data-s-account="tommy" data-s-days="65" data-s-start-eq="1500.0" data-s-equity="841.342692" data-s-total="1500.0" data-s-pnl="0.0" data-s-ec="140.0" data-s-own="701.342692" data-s-basis="1500.0" data-s-alltime-usd="-798.657308" data-s-alltime="-53.24382053333333" data-s-today="-4.733630613261479" data-s-fbb="959.623" data-s-unreal="-699.3201899999999" data-s-unreal-pct="-72.87447153725994" data-s-swat="1.5" data-s-sw="2.0" data-s-fire="1"><td class="acct">tommy</td><td class="c">Y</td><td class="r">65d</td><td class="r">1,500.00</td><td class="r">841.34</td><td class="r">1,500.00</td><td class="r flat">+0.00%</td><td class="r">140.00</td><td class="r">701.34</td><td class="r">1,500.00</td><td class="r down">-798.66</td><td class="r down">-53.24%</td><td class="r down">-4.73%</td><td class="r">959.62</td><td class="r down">-699.32</td><td class="r down">-72.87%</td><td class="c down" title="own 701.34 ≤ basis 1500.00">BLOCK</td><td class="r">+1.50%</td><td class="r">+2.00%</td><td class="c flat">~sw</td><td class="c">idle</td></tr>
+        <tr data-s-account="edward" data-s-days="56" data-s-start-eq="2122.0" data-s-equity="1165.751294" data-s-total="2122.0" data-s-pnl="0.0" data-s-ec="200.0" data-s-own="965.7512939999999" data-s-basis="2122.0" data-s-alltime-usd="-1156.248706" data-s-alltime="-54.48862893496702" data-s-today="-4.271192922965153" data-s-fbb="1325.5492" data-s-unreal="-1034.03631" data-s-unreal-pct="-78.00814258723857" data-s-swat="1.5" data-s-sw="2.0" data-s-fire="1"><td class="acct">edward</td><td class="c">Y</td><td class="r">56d</td><td class="r">2,122.00</td><td class="r">1,165.75</td><td class="r">2,122.00</td><td class="r flat">+0.00%</td><td class="r">200.00</td><td class="r">965.75</td><td class="r">2,122.00</td><td class="r down">-1,156.25</td><td class="r down">-54.49%</td><td class="r down">-4.27%</td><td class="r">1,325.55</td><td class="r down">-1,034.04</td><td class="r down">-78.01%</td><td class="c down" title="own 965.75 ≤ basis 2122.00">BLOCK</td><td class="r">+1.50%</td><td class="r">+2.00%</td><td class="c flat">~sw</td><td class="c">-</td></tr>
+        <tr data-s-account="izak" data-s-days="70" data-s-start-eq="3000.0" data-s-equity="1740.045699" data-s-total="3000.0" data-s-pnl="0.0" data-s-ec="600.0" data-s-own="1140.045699" data-s-basis="3000.0" data-s-alltime-usd="-1859.954301" data-s-alltime="-61.998476700000005" data-s-today="-2.7298156569929826" data-s-fbb="1871.149" data-s-unreal="-959.1082985000003" data-s-unreal-pct="-51.25771910735063" data-s-swat="1.5" data-s-sw="2.0" data-s-fire="1"><td class="acct">izak</td><td class="c">Y</td><td class="r">70d</td><td class="r">3,000.00</td><td class="r">1,740.05</td><td class="r">3,000.00</td><td class="r flat">+0.00%</td><td class="r">600.00</td><td class="r">1,140.05</td><td class="r">3,000.00</td><td class="r down">-1,859.95</td><td class="r down">-62.00%</td><td class="r down">-2.73%</td><td class="r">1,871.15</td><td class="r down">-959.11</td><td class="r down">-51.26%</td><td class="c down" title="own 1140.05 ≤ basis 3000.00">BLOCK</td><td class="r">+1.50%</td><td class="r">+2.00%</td><td class="c flat">~sw</td><td class="c">idle</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">
+    <b>ec</b> = extra_capital dari DB (bukan yaml). <b>days</b> = umur periode open
+    (hari kalender, inklusif). <b>start_eq</b> = start equity periode yang sedang
+    open (<span class="flat">-</span> bila tidak ada periode open).
+    <b>pnl</b> = (total − start_eq) / start_eq × 100 (tanpa ec).
+    <b>ALLTIME$</b> = equity − ec − total. <b>ALLTIME%</b> =
+    (equity − ec − total) / total. <b>own</b> = equity − ec (own capital).
+    <b>basis</b> = max(fbb, total).<br>
+    <b>gate</b>: <span class="warn">BLOCKED</span> = extra_capital suspect
+    (DB/yaml tidak cocok dengan injeksi live) · <span class="down">BLOCK</span> =
+    own ≤ basis — gate own-capital dispatcher, berlaku untuk SEMUA jalur
+    (today/all-time/first-buy/unrealized) dan TIDAK tergantung phase ·
+    <span class="up">ok</span> = own &gt; basis (lolos).<br>
+    <b>fire?</b> = <span class="warn">YES</span> hanya bila ambang
+    ALLTIME%/today% terlampaui <b>DAN</b> gate lolos <b>DAN</b> tidak sedang rugi
+    all-time (ALLTIME% ≥ 0). <b>~sw</b> = gate menahan walau ambang kena
+    (lihat kolom gate untuk sebabnya).
+    <span class="flat">-</span> = tidak ada ambang yang kena, atau akun masih rugi all-time.
+  </div>
+</div>
+<script>
+(function () {
+  var table = document.querySelector('table');
+  if (!table) return;
+  var tbody = table.tBodies[0];
+  if (!tbody) return;
+  var ths = table.querySelectorAll('thead th');
+  // Default: ALLTIME% descending (most profitable on top), matching the
+  // server-side pre-sort so the first click on ALLTIME% reverses it.
+  var current = { col: 'alltime', dir: -1 };
+
+  // Sort on the RAW value carried by data-s-*, never the rendered text:
+  // "1,234.56" parses as 1, "-" as NaN. Empty means "no data" and always
+  // sinks to the bottom regardless of direction, so accounts without a
+  // sample never displace accounts that have one.
+  function raw(tr, col) {
+    var v = tr.getAttribute('data-s-' + col);
+    return v === null ? '' : v;
+  }
+
+  function cmp(a, b, col) {
+    var va = raw(a, col), vb = raw(b, col);
+    if (col === 'account') {
+      return String(va).localeCompare(String(vb), undefined, { sensitivity: 'base' });
+    }
+    var na = parseFloat(va), nb = parseFloat(vb);
+    if (isNaN(na) || isNaN(nb)) return va < vb ? -1 : (va > vb ? 1 : 0);
+    return na - nb;
+  }
+
+  function sortBy(col, dir) {
+    var rows = Array.prototype.slice.call(tbody.rows);
+    // The "no accounts" placeholder is not sortable data.
+    var placeholders = rows.filter(function (r) {
+      return !r.hasAttribute('data-s-account');
+    });
+    rows = rows.filter(function (r) { return r.hasAttribute('data-s-account'); });
+
+    rows.sort(function (a, b) {
+      var aEmpty = raw(a, col) === '', bEmpty = raw(b, col) === '';
+      // Empties sink to the bottom in BOTH directions, so an account with no
+      // sample never displaces one that has a value.
+      if (aEmpty !== bEmpty) return aEmpty ? 1 : -1;
+      if (aEmpty && bEmpty) return 0;
+      var c = cmp(a, b, col);
+      return dir > 0 ? c : -c;
+    });
+
+    if (placeholders.length) {
+      rows = rows.concat(placeholders);
+    }
+    rows.forEach(function (r) { tbody.appendChild(r); });
+
+    ths.forEach(function (th) {
+      var ind = th.querySelector('.sort-ind');
+      th.classList.remove('sort-active');
+      if (ind) ind.textContent = '▲▼';
+    });
+    var active = table.querySelector('thead th[data-sort="' + col + '"]');
+    if (active) {
+      active.classList.add('sort-active');
+      var i = active.querySelector('.sort-ind');
+      if (i) i.textContent = dir > 0 ? '▲' : '▼';
+    }
+  }
+
+  ths.forEach(function (th) {
+    var col = th.getAttribute('data-sort');
+    if (!col) return;
+    var ind = document.createElement('span');
+    ind.className = 'sort-ind';
+    ind.textContent = '▲▼';
+    th.appendChild(ind);
+    th.addEventListener('click', function () {
+      var dir = (current.col === col && current.dir > 0) ? -1 : 1;
+      current = { col: col, dir: dir };
+      sortBy(col, dir);
+    });
+  });
+
+  // Apply the default view on load so the active indicator and the order
+  // agree even if the server-side pre-sort is ever bypassed.
+  sortBy('alltime', -1);
+})();
+</script>
+</body>
+</html>
