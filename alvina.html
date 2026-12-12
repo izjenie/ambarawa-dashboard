@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambarawa Capital Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --up:#16a34a; --down:#dc2626; --flat:#6b7280; --warn:#f59e0b; --bg:#0f172a; --card:#1e293b; --txt:#e2e8f0; --muted:#94a3b8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:24px 16px 60px; }
+  h1 { font-size:1.25rem; margin:0 0 4px; font-weight:600; }
+  .sub { color:var(--muted); font-size:0.85rem; margin-bottom:18px; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:16px; }
+  .seg { display:inline-flex; background:var(--card); border-radius:8px; overflow:hidden; border:1px solid #334155; }
+  .seg button { background:transparent; color:var(--muted); border:0; padding:8px 14px; cursor:pointer; font-size:0.85rem; }
+  .seg button.active { background:#334155; color:var(--txt); }
+  select, .seg button { font-family:inherit; }
+  select { background:var(--card); color:var(--txt); border:1px solid #334155; border-radius:8px; padding:8px 10px; font-size:0.85rem; }
+  .card { background:var(--card); border:1px solid #334155; border-radius:12px; padding:18px 20px; }
+  .headline { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .big { font-size:2rem; font-weight:700; }
+  .usd { font-size:1.05rem; color:var(--muted); }
+  .up { color:var(--up); } .down { color:var(--down); } .flat { color:var(--flat); } .warn { color:var(--warn); }
+  .chartbox { position:relative; height:420px; }
+  .empty { text-align:center; color:var(--muted); padding:60px 0; }
+  .legend { color:var(--muted); font-size:0.8rem; margin-top:10px; }
+  .stats-row { display:grid; gap:12px; margin-bottom:16px; }
+  .stats-row-6 { grid-template-columns:repeat(6,1fr); }
+  .stats-row-5 { grid-template-columns:repeat(5,1fr); }
+  .stats-row-4 { grid-template-columns:repeat(4,1fr); }
+  .stats-row-3 { grid-template-columns:repeat(3,1fr); }
+  .stats-row-2 { grid-template-columns:repeat(2,1fr); }
+  .stat-card { background:var(--card); border:1px solid #334155; border-radius:12px; padding:14px 16px; }
+  .stat-label { color:var(--muted); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px; }
+  .stat-big { font-size:1.5rem; font-weight:700; }
+  .stat-sub { color:var(--muted); font-size:0.8rem; margin-top:4px; }
+  .stat-sub.warn { color:var(--warn); }
+  .spotlive-wrap { border:1px solid #2b4a66; border-radius:12px; padding:14px 16px 10px; margin-bottom:18px; background:linear-gradient(180deg,#16233a,#101a2b); }
+  .spotlive-head { display:flex; align-items:center; gap:10px; color:#38bdf8; font-size:0.82rem; font-weight:700; text-transform:uppercase; letter-spacing:0.12em; margin-bottom:12px; }
+  .spotlive-head:after { content:""; flex:1; height:1px; background:#2b4a66; }
+  .spotlive-wrap .stats-row { margin-bottom:0; }
+  .spotlive-wrap .profit-card { margin-top:12px; }
+  .profit-card { padding:0; overflow:hidden; margin-top:16px; }
+  .profit-toggle { width:100%; background:transparent; border:0; color:var(--txt); padding:15px 20px; cursor:pointer; font-size:1rem; font-weight:600; display:flex; justify-content:space-between; align-items:center; font-family:inherit; }
+  .profit-toggle:hover { background:#243349; }
+  .profit-toggle .chevron { color:var(--muted); transition:transform .2s; font-size:0.8rem; }
+  .profit-toggle.open .chevron { transform:rotate(90deg); }
+  .profit-collapse { max-height:0; overflow:hidden; transition:max-height .25s ease; }
+  .profit-collapse.open { max-height:1400px; }
+  .profit-head { padding:4px 20px 12px; color:var(--muted); font-size:0.88rem; }
+  .profit-scroll { overflow-x:auto; padding:0 20px 8px; }
+  .profit-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  .profit-table th, .profit-table td { padding:7px 8px; text-align:left; white-space:nowrap; border-bottom:1px solid #334155; }
+  .profit-table th { color:var(--muted); font-weight:600; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.04em; }
+  .profit-table th.r, .profit-table td.r { text-align:right; }
+  .profit-table tbody tr:hover { background:#243349; }
+  .profit-table tfoot td { font-weight:700; border-top:2px solid #475569; border-bottom:0; padding-top:9px; }
+  .profit-table tr.pnl-sub td { font-size:0.78rem; color:var(--muted); }
+  .profit-table tr.pnl-sub .pnl-sub-label { padding-left:28px; }
+  .pos { color:var(--up); } .neg { color:var(--down); } .td-mute { color:var(--muted); }
+  .profit-note { padding:0 20px 14px; color:var(--muted); font-size:0.73rem; line-height:1.4; }
+  .blocks-card { padding:0; overflow:hidden; margin-top:16px; }
+  .blocks-collapse { max-height:0; overflow:hidden; transition:max-height .25s ease; }
+  .blocks-collapse.open { max-height:6000px; }
+  .blocks-controls { display:flex; padding:14px 20px 6px; }
+  .blocks-head { padding:4px 20px 12px; color:var(--muted); font-size:0.88rem; }
+  .blocks-list { padding:0 20px 8px; }
+  .snap-controls { display:flex; align-items:center; gap:12px; padding:14px 20px 6px; flex-wrap:wrap; }
+  .snap-list { padding:6px 20px 8px; }
+  .snap-head { color:var(--muted); font-size:0.85rem; margin-bottom:8px; }
+  .snap-files { display:flex; flex-wrap:wrap; gap:6px; }
+  .snap-file { background:#1e293b; border:1px solid #334155; color:#e2e8f0; border-radius:6px; padding:3px 9px; font-size:0.76rem; cursor:pointer; }
+  .snap-file.active { background:#334155; border-color:#0ea5e9; }
+  .snap-pre { display:none; margin:8px 20px 12px; background:#0b1120; border:1px solid #334155; border-radius:8px; padding:10px 12px; font-size:0.72rem; color:#cbd5e1; white-space:pre-wrap; word-break:break-all; max-height:320px; overflow:auto; }
+  .snap-pre.open { display:block; }
+  .snapDiffBtn, #snapDiffBtn { background:#1e293b; border:1px solid #334155; color:#e2e8f0; border-radius:6px; padding:4px 10px; font-size:0.76rem; cursor:pointer; }
+  .blocks-bot { background:#0f172a; border:1px solid #334155; border-radius:10px; margin-bottom:12px; }
+  .blocks-bot-head { padding:10px 14px; background:#243349; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center; }
+  .blocks-bot-name { font-weight:600; font-size:0.92rem; }
+  .blocks-bot-stats { color:var(--muted); font-size:0.76rem; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .blocks-bot-stats .upnl { font-weight:600; }
+  .blocks-table { width:100%; border-collapse:collapse; font-size:0.78rem; }
+  .blocks-table th, .blocks-table td { padding:6px 8px; text-align:left; white-space:nowrap; border-bottom:1px solid #1e293b; }
+  .blocks-table th { color:var(--muted); font-weight:600; font-size:0.68rem; text-transform:uppercase; letter-spacing:0.04em; }
+  .blocks-table th.r, .blocks-table td.r { text-align:right; }
+  .blocks-table tbody tr:hover { background:#1e293b; }
+  .blocks-table tfoot td { font-weight:700; border-top:2px solid #475569; border-bottom:0; padding-top:9px; }
+  .blocks-sub { font-size:0.66rem; color:var(--muted); }
+  .blocks-recent { padding:8px 14px 12px; border-top:1px solid #1e293b; }
+  .blocks-recent-title { color:var(--muted); font-size:0.66rem; text-transform:uppercase; margin-bottom:6px; letter-spacing:0.04em; }
+  .blocks-empty { padding:12px 14px; color:var(--muted); font-size:0.82rem; }
+  .badge { display:inline-block; padding:1px 6px; border-radius:4px; font-size:0.66rem; font-weight:600; vertical-align:middle; }
+  .badge-expired { background:var(--down); color:#fff; }
+  .badge-soon { background:var(--warn); color:#1e293b; }
+  .badge-mode { background:#334155; color:var(--muted); }
+  .badge-trail-on { background:var(--up); color:#fff; }
+  @media (max-width:640px) { .stats-row-6, .stats-row-5, .stats-row-4, .stats-row-3, .stats-row-2 { grid-template-columns:repeat(2,1fr); } .profit-table { font-size:0.78rem; } .blocks-table { font-size:0.7rem; } .blocks-bot-stats { font-size:0.7rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="titleEl">Ambarawa Capital Dashboard</h1>
+  <div class="sub" id="subtext">Account equity per hour (USDT)</div>
+  <div class="sub" id="periodBanner" style="display:none; color:var(--warn); font-weight:600;"></div>
+
+  <div class="spotlive-wrap" id="spotLiveWrap">
+    <div class="spotlive-head">Spot — live <span id="spotLiveBadge" style="font-weight:600;text-transform:none;letter-spacing:0;"></span></div>
+    <div class="stats-row stats-row-4" id="spotLiveRow">
+      <div class="stat-card">
+        <div class="stat-label">Equity</div>
+        <div class="stat-big flat" id="spotEqVal">—</div>
+        <div class="stat-sub" id="spotEqSub">cash + coin values · live</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cash (USDT)</div>
+        <div class="stat-big flat" id="spotCashVal">—</div>
+        <div class="stat-sub" id="spotCashSub">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Unrealized P&amp;L</div>
+        <div class="stat-big flat" id="spotUpnlVal">—</div>
+        <div class="stat-sub" id="spotUpnlSub">qty active vs avg entry · live</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Today P&amp;L</div>
+        <div class="stat-big flat" id="spotTodayVal">—</div>
+        <div class="stat-sub" id="spotTodaySub">—</div>
+      </div>
+    </div>
+    <div class="card profit-card">
+      <button class="profit-toggle" id="spotToggle" aria-expanded="true">
+        <span>🪙 Spot — Coins <span id="spotCount"></span></span>
+        <span class="chevron" id="spotChevron">▾</span>
+      </button>
+      <div class="blocks-collapse open" id="spotCollapse">
+        <div class="profit-scroll">
+          <table class="profit-table" id="spotTable">
+            <thead><tr>
+              <th>Coin</th><th class="r">Balance</th><th class="r">Qty active</th>
+              <th class="r">Avg entry</th><th class="r">Mark</th>
+              <th class="r">Value (USDT)</th><th class="r">Unrealized vs entry</th>
+            </tr></thead>
+            <tbody id="spotRows"></tbody>
+            <tfoot id="spotFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="seg" id="rangeSeg">
+      <button data-range="today">Today</button>
+      <button data-range="3d" class="active">3 Days</button>
+      <button data-range="1m">30 Days</button>
+      <button data-range="month">Month</button>
+      <button data-range="all">All Time</button>
+    </div>
+    <select id="coinSel"><option value="total">Total Equity</option></select>
+  </div>
+
+  <div class="controls" id="overlayControls">
+    <div class="seg" id="overlaySeg">
+      <button data-overlay="equity" class="active">equity</button>
+      <button data-overlay="usdt">usdt</button>
+      <button data-overlay="wc">usage</button>
+      <button data-overlay="usdc">usdc</button>
+    </div>
+  </div>
+
+  <div class="controls" id="buyCoinControls" style="display:none">
+    <select id="buyCoinSel"><option value="BTC">BTC</option></select>
+  </div>
+
+  <div class="stats-row stats-row-2" id="statsRow">
+    <div class="stat-card">
+      <div class="stat-label" id="atLabel">All-Time P&amp;L</div>
+      <div class="stat-big flat" id="atPct">—</div>
+      <div class="stat-sub" id="atSub">—</div>
+      <div class="stat-sub warn" id="atEc" style="display:none">—</div>
+      <div class="stat-sub" id="atLive" style="display:none">● realtime dari WebSocket</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Periode (with fee)</div>
+      <div class="stat-big flat" id="allPct">—</div>
+      <div class="stat-sub" id="allSub">—</div>
+    </div>
+  </div>
+  <div class="stats-row stats-row-5">
+    <div class="stat-card">
+      <div class="stat-label">Block Success Rate</div>
+      <div class="stat-big flat" id="srPct">—</div>
+      <div class="stat-sub" id="srSub">—</div>
+      <div class="stat-sub" id="srOldest">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" id="athLabel">ATH Equity (30d)</div>
+      <div class="stat-big flat" id="athVal">—</div>
+      <div class="stat-sub" id="athSub">—</div>
+      <div class="stat-sub warn" id="athEc" style="display:none">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total usage</div>
+      <div class="stat-big warn" id="usageVal">—</div>
+      <div class="stat-sub" id="usageSub">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total USDT</div>
+      <div class="stat-big up" id="usdtVal">—</div>
+      <div class="stat-sub" id="usdtSub">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Force Sell (USDT)</div>
+      <div class="stat-big down" id="fsVal">—</div>
+      <div class="stat-sub" id="fsSub">—</div>
+    </div>
+  </div>
+  <div class="stats-row stats-row-5">
+    <div class="stat-card">
+      <div class="stat-label">Total Capital</div>
+      <div class="stat-big up" id="capVal">—</div>
+      <div class="stat-sub" id="capSub">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Block Size</div>
+      <div class="stat-big flat" id="bsVal">—</div>
+      <div class="stat-sub" id="bsSub">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Extra Capital</div>
+      <div class="stat-big warn" id="extraVal">—</div>
+      <div class="stat-sub" id="extraSub">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">💰 Funding USD1</div>
+      <div class="stat-big up" id="fundVal">—</div>
+      <div class="stat-sub" id="fundSub">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Funding / Capital</div>
+      <div class="stat-big up" id="fundPctVal">—</div>
+      <div class="stat-sub" id="fundPctSub">—</div>
+    </div>
+  </div>
+  <div class="stats-row stats-row-5">
+    <div class="stat-card">
+      <div class="stat-label" id="maxddLabel">📉 Max Drawdown</div>
+      <div class="stat-big down" id="maxddVal">—</div>
+      <div class="stat-sub" id="maxddSub">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">🏁 First Buy Balance</div>
+      <div class="stat-big flat" id="fbbVal">—</div>
+      <div class="stat-sub" id="fbbSub">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" id="perLabel">📅 Periode</div>
+      <div class="stat-big flat" id="perVal">—</div>
+      <div class="stat-sub" id="perSub">—</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="headline">
+      <span class="big" id="pct">—</span>
+      <span class="usd" id="usd">—</span>
+      <span class="usd" id="count">—</span>
+    </div>
+    <div class="chartbox"><canvas id="chart"></canvas></div>
+    <div class="chartbox" id="chartbox2" style="display:none; height:210px;"><canvas id="chart2"></canvas></div>
+    <div class="legend" id="legend">Loading…</div>
+  </div>
+
+  <div class="card profit-card">
+    <button class="profit-toggle" id="profitToggle" aria-expanded="false">
+      <span>💰 Profit</span>
+      <span class="chevron" id="profitChevron">▸</span>
+    </button>
+    <div class="profit-collapse" id="profitCollapse">
+      <div class="profit-head" id="profitHead">💰 Profit — —</div>
+      <div class="profit-scroll">
+        <table class="profit-table" id="profitTable">
+          <thead>
+            <tr>
+              <th>#</th><th>Coin</th>
+              <th class="r">Realized</th><th class="r">Realized %</th>
+              <th class="r">Unrealized</th><th class="r">Unrealized %</th>
+              <th class="r">Total</th><th class="r">Total %</th>
+              <th class="r">Sold</th><th class="r">Active</th>
+            </tr>
+          </thead>
+          <tbody id="profitBody"></tbody>
+          <tfoot id="profitFoot"></tfoot>
+        </table>
+      </div>
+      <div class="profit-note" id="profitNote"></div>
+    </div>
+  </div>
+
+  <div class="card blocks-card">
+    <button class="profit-toggle" id="blocksToggle" aria-expanded="false">
+      <span>📦 Blocks</span>
+      <span class="chevron" id="blocksChevron">▸</span>
+    </button>
+    <div class="blocks-collapse" id="blocksCollapse">
+      <div class="blocks-controls">
+        <div class="seg" id="blocksFilterSeg">
+          <button data-filter="all" class="active">All</button>
+          <button data-filter="active">Active only</button>
+          <button data-filter="idle">Idle only</button>
+        </div>
+        <div class="period-wrap">
+          <label for="periodSel">Periode</label>
+          <select id="periodSel">
+            <option value="">Semua</option>
+          </select>
+        </div>
+      </div>
+      <div class="blocks-head" id="blocksHead">📦 Blocks — —</div>
+      <div class="blocks-list" id="blocksList"></div>
+      <div class="profit-note" id="blocksNote"></div>
+    </div>
+  </div>
+
+  <div class="card recent-sells-card">
+    <button class="profit-toggle" id="recentToggle" aria-expanded="false">
+      <span>🧾 Realized terakhir (40)</span>
+      <span class="chevron" id="recentChevron">▸</span>
+    </button>
+    <div class="blocks-collapse" id="recentCollapse">
+      <div class="profit-scroll">
+        <table class="blocks-table" id="recentTable">
+          <thead><tr>
+            <th>Exit</th><th>Coin</th>
+            <th class="r">Masuk</th><th class="r">Exit</th><th class="r">Mark</th>
+            <th class="r">Qty</th><th class="r">Modal</th><th class="r">Hasil</th>
+            <th class="r">Amount</th><th class="r">%</th>
+            <th>Alasan</th><th class="r">Age</th>
+          </tr></thead>
+          <tbody id="recentBody"></tbody>
+          <tfoot id="recentFoot"></tfoot>
+        </table>
+      </div>
+      <div class="profit-note" id="recentNote"></div>
+    </div>
+  </div>
+
+  <div class="card snapshots-card">
+    <button class="profit-toggle" id="snapToggle" aria-expanded="false">
+      <span>📜 Config Snapshots</span>
+      <span class="chevron" id="snapChevron">▸</span>
+    </button>
+    <div class="blocks-collapse" id="snapCollapse">
+      <div class="snap-controls">
+        <div class="period-wrap">
+          <label for="snapPeriodSel">Periode</label>
+          <select id="snapPeriodSel"><option value="">Semua</option></select>
+        </div>
+        <div class="seg" id="snapBoundarySeg">
+          <button data-b="all" class="active">All</button>
+          <button data-b="open">Open</button>
+          <button data-b="close">Close</button>
+        </div>
+        <button id="snapDiffBtn" title="bandingkan open vs close (versi terakhir)">Diff open↔close</button>
+      </div>
+      <div class="snap-list" id="snapList"></div>
+      <pre class="snap-pre" id="snapPre"></pre>
+      <div class="profit-note" id="snapNote"></div>
+    </div>
+  </div>
+
+  <div class="card pnl-card">
+    <button class="profit-toggle" id="pnlToggle" aria-expanded="false">
+      <span>📊 Periode P&L</span>
+      <span class="chevron" id="pnlChevron">▸</span>
+    </button>
+    <div class="blocks-collapse" id="pnlCollapse">
+      <table class="blocks-table" id="pnlTable">
+        <thead><tr>
+          <th>Periode</th><th>Status</th><th>Tanggal</th>
+          <th class="r">Beli</th><th class="r">Sold</th>
+          <th class="r">Days</th><th class="r">Success</th>
+          <th class="r">Equity akhir</th>
+          <th class="r">Net P/L</th><th class="r">Net %</th>
+          <th class="r">Max DD</th>
+        </tr></thead>
+        <tbody id="pnlBody"></tbody>
+        <tfoot id="pnlFoot"></tfoot>
+      </table>
+      <div class="profit-note" id="pnlNote"></div>
+    </div>
+  </div>
+</div>
+
+<script>window.__SNAPSHOT__ = {"accounts": ["alvina"], "account": "alvina", "exchanges": {"alvina": "Binance", "azel": "Binance", "bagus": "Binance", "batara": "Binance", "bima": "Binance", "christine": "Binance", "dian": "Binance", "edward": "Binance", "imelda": "Binance", "izak": "Binance", "kresna": "Binance", "setiaji": "Binance", "tommy": "Binance", "vennia": "Binance", "wildan": "Binance"}, "per_account": {"alvina": {"coins": ["NEAR", "USDC", "USDT", "WLD", "WLFI", "ZEC"], "buy_coins": ["NEAR", "WLD", "ZEC"], "stats": {"success_rate": {"pct": 0.0, "profitable": 0, "total_sold": 0}, "today": {"pct": 0.0, "usd": 0.0, "from": null, "to": null}, "all_time": {"pct": 0.0, "usd": 0.0, "from": null, "to": null}, "all_time_gross": {"pct": 0.0, "usd": 0.0}, "oldest_block": {"bot_name": null, "block_id": null, "age_days": null, "entry_price": null, "status": "none"}, "ath": {"value": null, "raw_value": null, "ec": 0.0, "ts": null, "age_days": null, "lookback_days": 30, "period_no": null}, "usdt_total": {"value": null, "ts": null, "total_capital": 0.0}, "total_usage": {"value": null, "ts": null}, "total_capital_card": {"value": 0.0}, "extra_capital_card": {"value": 0.0}, "block_size_card": {"value": 0.0}, "funding_card": {"value": null, "ts": null}, "max_drawdown": {"pct": null, "peak": null, "trough": null, "peak_ts": null, "trough_ts": null, "period_no": null}, "first_buy_balance": {"value": null, "ts": null}}, "equity": {"total": {"today": {"coin": "total", "range": "today", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "3d": {"coin": "total", "range": "3d", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "1m": {"coin": "total", "range": "1m", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "month": {"coin": "total", "range": "month", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "all": {"coin": "total", "range": "all", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}}, "NEAR": {"today": {"coin": "NEAR", "range": "today", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "3d": {"coin": "NEAR", "range": "3d", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "1m": {"coin": "NEAR", "range": "1m", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "month": {"coin": "NEAR", "range": "month", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "all": {"coin": "NEAR", "range": "all", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}}, "USDC": {"today": {"coin": "USDC", "range": "today", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "3d": {"coin": "USDC", "range": "3d", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "1m": {"coin": "USDC", "range": "1m", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "month": {"coin": "USDC", "range": "month", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "all": {"coin": "USDC", "range": "all", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}}, "USDT": {"today": {"coin": "USDT", "range": "today", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "3d": {"coin": "USDT", "range": "3d", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "1m": {"coin": "USDT", "range": "1m", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "month": {"coin": "USDT", "range": "month", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "all": {"coin": "USDT", "range": "all", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}}, "WLD": {"today": {"coin": "WLD", "range": "today", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "3d": {"coin": "WLD", "range": "3d", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "1m": {"coin": "WLD", "range": "1m", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "month": {"coin": "WLD", "range": "month", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "all": {"coin": "WLD", "range": "all", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}}, "WLFI": {"today": {"coin": "WLFI", "range": "today", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "3d": {"coin": "WLFI", "range": "3d", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "1m": {"coin": "WLFI", "range": "1m", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "month": {"coin": "WLFI", "range": "month", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "all": {"coin": "WLFI", "range": "all", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}}, "ZEC": {"today": {"coin": "ZEC", "range": "today", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "3d": {"coin": "ZEC", "range": "3d", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "1m": {"coin": "ZEC", "range": "1m", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "month": {"coin": "ZEC", "range": "month", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}, "all": {"coin": "ZEC", "range": "all", "points": [], "count": 0, "first": null, "last": null, "change_pct": 0, "change_usd": 0, "direction": "flat", "force_sells": [], "force_sell_total": 0.0}}}, "buys": {"NEAR": {"today": {"coin": "NEAR", "range": "today", "points": [], "sells": [], "count": 0, "first": null, "last": null}, "3d": {"coin": "NEAR", "range": "3d", "points": [{"ts": "2026-10-24T14:19:30.839577+00:00", "label": "24 Oct 21:19", "price": 4.715059, "status": "loss", "block_id": 59, "sold": true}], "sells": [{"ts": "2026-12-09T03:00:11.005488+00:00", "label": "09 Dec 10:00", "price": 2.844, "status": "loss", "block_id": 59}], "count": 1, "first": 4.715059, "last": 4.715059}, "1m": {"coin": "NEAR", "range": "1m", "points": [{"ts": "2026-10-24T14:19:30.839577+00:00", "label": "24 Oct 21:19", "price": 4.715059, "status": "loss", "block_id": 59, "sold": true}], "sells": [{"ts": "2026-12-09T03:00:11.005488+00:00", "label": "09 Dec 10:00", "price": 2.844, "status": "loss", "block_id": 59}], "count": 1, "first": 4.715059, "last": 4.715059}, "month": {"coin": "NEAR", "range": "month", "points": [{"ts": "2026-10-24T14:19:30.839577+00:00", "label": "24 Oct 21:19", "price": 4.715059, "status": "loss", "block_id": 59, "sold": true}], "sells": [{"ts": "2026-12-09T03:00:11.005488+00:00", "label": "09 Dec 10:00", "price": 2.844, "status": "loss", "block_id": 59}], "count": 1, "first": 4.715059, "last": 4.715059}, "all": {"coin": "NEAR", "range": "all", "points": [{"ts": "2026-10-05T04:03:03.834782+00:00", "label": "05 Oct 11:03", "price": 4.846, "status": "profit", "block_id": 1, "sold": true}, {"ts": "2026-10-05T12:10:17.353984+00:00", "label": "05 Oct 19:10", "price": 4.997, "status": "profit", "block_id": 2, "sold": true}, {"ts": "2026-10-05T23:34:51.794096+00:00", "label": "06 Oct 06:34", "price": 5.145, "status": "profit", "block_id": 3, "sold": true}, {"ts": "2026-10-06T06:07:20.327330+00:00", "label": "06 Oct 13:07", "price": 5.166, "status": "profit", "block_id": 4, "sold": true}, {"ts": "2026-10-06T14:05:18.659278+00:00", "label": "06 Oct 21:05", "price": 5.116, "status": "profit", "block_id": 5, "sold": true}, {"ts": "2026-10-07T02:08:05.149711+00:00", "label": "07 Oct 09:08", "price": 4.904, "status": "profit", "block_id": 6, "sold": true}, {"ts": "2026-10-07T03:15:48.206503+00:00", "label": "07 Oct 10:15", "price": 4.941, "status": "profit", "block_id": 7, "sold": true}, {"ts": "2026-10-07T04:57:18.153401+00:00", "label": "07 Oct 11:57", "price": 4.929, "status": "profit", "block_id": 8, "sold": true}, {"ts": "2026-10-07T09:41:35.435135+00:00", "label": "07 Oct 16:41", "price": 5.044, "status": "profit", "block_id": 9, "sold": true}, {"ts": "2026-10-08T09:08:51.496313+00:00", "label": "08 Oct 16:08", "price": 5.2, "status": "profit", "block_id": 10, "sold": true}, {"ts": "2026-10-08T11:31:12.909407+00:00", "label": "08 Oct 18:31", "price": 5.12, "status": "combined", "block_id": 11, "sold": true}, {"ts": "2026-10-08T12:38:32.095989+00:00", "label": "08 Oct 19:38", "price": 5.028387, "status": "combined", "block_id": 13, "sold": true}, {"ts": "2026-10-08T13:34:05.703733+00:00", "label": "08 Oct 20:34", "price": 4.942028, "status": "combined", "block_id": 15, "sold": true}, {"ts": "2026-10-08T13:43:29.057691+00:00", "label": "08 Oct 20:43", "price": 4.94, "status": "combined", "block_id": 12, "sold": true}, {"ts": "2026-10-08T14:35:26.271527+00:00", "label": "08 Oct 21:35", "price": 4.822, "status": "loss", "block_id": 17, "sold": true}, {"ts": "2026-10-08T15:20:16.091134+00:00", "label": "08 Oct 22:20", "price": 4.777, "status": "combined", "block_id": 14, "sold": true}, {"ts": "2026-10-08T17:22:33.459427+00:00", "label": "09 Oct 00:22", "price": 4.495, "status": "combined", "block_id": 16, "sold": true}, {"ts": "2026-10-09T10:37:54.486636+00:00", "label": "09 Oct 17:37", "price": 4.759, "status": "profit", "block_id": 18, "sold": true}, {"ts": "2026-10-09T15:17:06.099976+00:00", "label": "09 Oct 22:17", "price": 4.75, "status": "profit", "block_id": 19, "sold": true}, {"ts": "2026-10-11T00:24:10.298656+00:00", "label": "11 Oct 07:24", "price": 5.274, "status": "profit", "block_id": 20, "sold": true}, {"ts": "2026-10-11T03:28:12.241278+00:00", "label": "11 Oct 10:28", "price": 5.181, "status": "profit", "block_id": 21, "sold": true}, {"ts": "2026-10-11T20:57:03.946943+00:00", "label": "12 Oct 03:57", "price": 5.636, "status": "profit", "block_id": 22, "sold": true}, {"ts": "2026-10-12T08:17:38.866365+00:00", "label": "12 Oct 15:17", "price": 5.778, "status": "combined", "block_id": 23, "sold": true}, {"ts": "2026-10-12T11:23:42.854260+00:00", "label": "12 Oct 18:23", "price": 5.68298, "status": "combined", "block_id": 25, "sold": true}, {"ts": "2026-10-12T13:19:10.409139+00:00", "label": "12 Oct 20:19", "price": 5.579955, "status": "combined", "block_id": 27, "sold": true}, {"ts": "2026-10-12T14:23:49.594542+00:00", "label": "12 Oct 21:23", "price": 5.591, "status": "combined", "block_id": 24, "sold": true}, {"ts": "2026-10-12T15:34:52.134192+00:00", "label": "12 Oct 22:34", "price": 5.468836, "status": "combined", "block_id": 29, "sold": true}, {"ts": "2026-10-12T16:57:39.474526+00:00", "label": "12 Oct 23:57", "price": 5.385, "status": "combined", "block_id": 26, "sold": true}, {"ts": "2026-10-12T21:50:01.609340+00:00", "label": "13 Oct 04:50", "price": 5.161625, "status": "combined", "block_id": 28, "sold": true}, {"ts": "2026-10-13T04:55:21.841225+00:00", "label": "13 Oct 11:55", "price": 5.303158, "status": "loss", "block_id": 31, "sold": true}, {"ts": "2026-10-15T03:04:38.665556+00:00", "label": "15 Oct 10:04", "price": 4.73, "status": "combined", "block_id": 30, "sold": true}, {"ts": "2026-10-15T23:26:05.936664+00:00", "label": "16 Oct 06:26", "price": 5.248, "status": "profit", "block_id": 32, "sold": true}, {"ts": "2026-10-16T03:39:53.305619+00:00", "label": "16 Oct 10:39", "price": 5.166, "status": "profit", "block_id": 33, "sold": true}, {"ts": "2026-10-16T15:03:14.583111+00:00", "label": "16 Oct 22:03", "price": 5.193, "status": "combined", "block_id": 34, "sold": true}, {"ts": "2026-10-16T16:06:14.362789+00:00", "label": "16 Oct 23:06", "price": 5.102382, "status": "profit", "block_id": 36, "sold": true}, {"ts": "2026-10-16T17:06:59.150336+00:00", "label": "17 Oct 00:06", "price": 5.015, "status": "combined", "block_id": 35, "sold": true}, {"ts": "2026-10-17T13:10:07.287262+00:00", "label": "17 Oct 20:10", "price": 5.011, "status": "profit", "block_id": 37, "sold": true}, {"ts": "2026-10-17T15:50:41.514738+00:00", "label": "17 Oct 22:50", "price": 4.929, "status": "profit", "block_id": 38, "sold": true}, {"ts": "2026-10-17T23:09:50.779700+00:00", "label": "18 Oct 06:09", "price": 4.846, "status": "profit", "block_id": 39, "sold": true}, {"ts": "2026-10-18T11:42:48.030529+00:00", "label": "18 Oct 18:42", "price": 4.911, "status": "combined", "block_id": 40, "sold": true}, {"ts": "2026-10-18T12:56:43.396057+00:00", "label": "18 Oct 19:56", "price": 4.826065, "status": "profit", "block_id": 42, "sold": true}, {"ts": "2026-10-18T14:08:08.918155+00:00", "label": "18 Oct 21:08", "price": 4.744, "status": "combined", "block_id": 41, "sold": true}, {"ts": "2026-10-19T11:07:47.126028+00:00", "label": "19 Oct 18:07", "price": 4.97, "status": "combined", "block_id": 43, "sold": true}, {"ts": "2026-10-19T18:18:19.051152+00:00", "label": "20 Oct 01:18", "price": 4.88301, "status": "combined", "block_id": 45, "sold": true}, {"ts": "2026-10-20T00:08:16.334404+00:00", "label": "20 Oct 07:08", "price": 4.804403, "status": "profit", "block_id": 47, "sold": true}, {"ts": "2026-10-20T01:14:06.321306+00:00", "label": "20 Oct 08:14", "price": 4.799, "status": "combined", "block_id": 44, "sold": true}, {"ts": "2026-10-20T11:17:51.136360+00:00", "label": "20 Oct 18:17", "price": 4.654, "status": "combined", "block_id": 46, "sold": true}, {"ts": "2026-10-20T15:13:38.967445+00:00", "label": "20 Oct 22:13", "price": 4.901, "status": "profit", "block_id": 48, "sold": true}, {"ts": "2026-10-21T19:02:12.132675+00:00", "label": "22 Oct 02:02", "price": 5.252, "status": "profit", "block_id": 49, "sold": true}, {"ts": "2026-10-21T23:48:47.046387+00:00", "label": "22 Oct 06:48", "price": 5.235, "status": "profit", "block_id": 50, "sold": true}, {"ts": "2026-10-22T02:30:23.136310+00:00", "label": "22 Oct 09:30", "price": 5.141, "status": "combined", "block_id": 51, "sold": true}, {"ts": "2026-10-22T05:38:50.262699+00:00", "label": "22 Oct 12:38", "price": 5.04683, "status": "combined", "block_id": 53, "sold": true}, {"ts": "2026-10-22T08:40:36.427159+00:00", "label": "22 Oct 15:40", "price": 4.956, "status": "combined", "block_id": 52, "sold": true}, {"ts": "2026-10-22T16:55:55.274724+00:00", "label": "22 Oct 23:55", "price": 4.965778, "status": "combined", "block_id": 55, "sold": true}, {"ts": "2026-10-23T01:18:56.438780+00:00", "label": "23 Oct 08:18", "price": 4.869878, "status": "combined", "block_id": 57, "sold": true}, {"ts": "2026-10-23T14:20:31.496169+00:00", "label": "23 Oct 21:20", "price": 4.812, "status": "combined", "block_id": 54, "sold": true}, {"ts": "2026-10-24T00:38:47.441385+00:00", "label": "24 Oct 07:38", "price": 4.603, "status": "combined", "block_id": 56, "sold": true}, {"ts": "2026-10-24T14:19:30.839577+00:00", "label": "24 Oct 21:19", "price": 4.715059, "status": "loss", "block_id": 59, "sold": true}, {"ts": "2026-10-29T21:45:12.039927+00:00", "label": "30 Oct 04:45", "price": 4.182, "status": "combined", "block_id": 58, "sold": true}], "sells": [{"ts": "2026-10-05T05:12:11.257574515+00:00", "label": "05 Oct 12:12", "price": 4.990231, "status": "profit", "block_id": 1}, {"ts": "2026-10-05T14:30:35.194067545+00:00", "label": "05 Oct 21:30", "price": 5.043, "status": "profit", "block_id": 2}, {"ts": "2026-10-05T23:53:33.802419464+00:00", "label": "06 Oct 06:53", "price": 5.198, "status": "profit", "block_id": 3}, {"ts": "2026-10-06T09:14:49.925570951+00:00", "label": "06 Oct 16:14", "price": 5.269, "status": "profit", "block_id": 4}, {"ts": "2026-10-07T06:43:47.993326446+00:00", "label": "07 Oct 13:43", "price": 5.217, "status": "profit", "block_id": 5}, {"ts": "2026-10-07T02:14:35.079859313+00:00", "label": "07 Oct 09:14", "price": 4.951, "status": "profit", "block_id": 6}, {"ts": "2026-10-07T03:53:40.985738833+00:00", "label": "07 Oct 10:53", "price": 4.99, "status": "profit", "block_id": 7}, {"ts": "2026-10-07T07:00:04.267246686+00:00", "label": "07 Oct 14:00", "price": 5.18, "status": "profit", "block_id": 8}, {"ts": "2026-10-07T12:59:15.985274299+00:00", "label": "07 Oct 19:59", "price": 5.092237, "status": "profit", "block_id": 9}, {"ts": "2026-10-08T10:26:09.135816898+00:00", "label": "08 Oct 17:26", "price": 5.25, "status": "profit", "block_id": 10}, {"ts": "2026-10-08T13:51:58.062249+00:00", "label": "08 Oct 20:51", "price": 5.12, "status": "combined", "block_id": 11}, {"ts": "2026-10-08T15:47:26.702153+00:00", "label": "08 Oct 22:47", "price": 5.028387, "status": "combined", "block_id": 13}, {"ts": "2026-10-08T17:35:57.969683+00:00", "label": "09 Oct 00:35", "price": 4.942028, "status": "combined", "block_id": 15}, {"ts": "2026-10-08T13:51:58.062249+00:00", "label": "08 Oct 20:51", "price": 4.94, "status": "combined", "block_id": 12}, {"ts": "2026-10-09T04:23:46.988755477+00:00", "label": "09 Oct 11:23", "price": 4.75, "status": "loss", "block_id": 17}, {"ts": "2026-10-08T15:47:26.702153+00:00", "label": "08 Oct 22:47", "price": 4.777, "status": "combined", "block_id": 14}, {"ts": "2026-10-08T17:35:57.969683+00:00", "label": "09 Oct 00:35", "price": 4.495, "status": "combined", "block_id": 16}, {"ts": "2026-10-09T12:05:56.007723188+00:00", "label": "09 Oct 19:05", "price": 4.854, "status": "profit", "block_id": 18}, {"ts": "2026-10-09T22:01:28.970155942+00:00", "label": "10 Oct 05:01", "price": 4.843, "status": "profit", "block_id": 19}, {"ts": "2026-10-11T01:42:38.007201448+00:00", "label": "11 Oct 08:42", "price": 5.325227, "status": "profit", "block_id": 20}, {"ts": "2026-10-11T04:59:08.990685983+00:00", "label": "11 Oct 11:59", "price": 5.285, "status": "profit", "block_id": 21}, {"ts": "2026-10-11T22:50:32.119966567+00:00", "label": "12 Oct 05:50", "price": 5.806, "status": "profit", "block_id": 22}, {"ts": "2026-10-12T14:28:40.735206+00:00", "label": "12 Oct 21:28", "price": 5.778, "status": "combined", "block_id": 23}, {"ts": "2026-10-12T17:01:09.543189+00:00", "label": "13 Oct 00:01", "price": 5.68298, "status": "combined", "block_id": 25}, {"ts": "2026-10-12T21:55:09.057587+00:00", "label": "13 Oct 04:55", "price": 5.579955, "status": "combined", "block_id": 27}, {"ts": "2026-10-12T14:28:40.735206+00:00", "label": "12 Oct 21:28", "price": 5.591, "status": "combined", "block_id": 24}, {"ts": "2026-10-15T03:12:49.806144+00:00", "label": "15 Oct 10:12", "price": 5.468836, "status": "combined", "block_id": 29}, {"ts": "2026-10-12T17:01:09.543189+00:00", "label": "13 Oct 00:01", "price": 5.385, "status": "combined", "block_id": 26}, {"ts": "2026-10-12T21:55:09.057587+00:00", "label": "13 Oct 04:55", "price": 5.161625, "status": "combined", "block_id": 28}, {"ts": "2026-10-15T15:36:10.008040309+00:00", "label": "15 Oct 22:36", "price": 5.046, "status": "loss", "block_id": 31}, {"ts": "2026-10-15T03:12:49.806144+00:00", "label": "15 Oct 10:12", "price": 4.73, "status": "combined", "block_id": 30}, {"ts": "2026-10-16T00:34:57.025335857+00:00", "label": "16 Oct 07:34", "price": 5.299, "status": "profit", "block_id": 32}, {"ts": "2026-10-16T04:01:24.010955678+00:00", "label": "16 Oct 11:01", "price": 5.217, "status": "profit", "block_id": 33}, {"ts": "2026-10-16T17:18:09.992989+00:00", "label": "17 Oct 00:18", "price": 5.193, "status": "combined", "block_id": 34}, {"ts": "2026-10-17T09:16:59.000225914+00:00", "label": "17 Oct 16:16", "price": 5.152, "status": "profit", "block_id": 36}, {"ts": "2026-10-16T17:18:09.992989+00:00", "label": "17 Oct 00:18", "price": 5.015, "status": "combined", "block_id": 35}, {"ts": "2026-10-17T14:41:22.986451718+00:00", "label": "17 Oct 21:41", "price": 5.061, "status": "profit", "block_id": 37}, {"ts": "2026-10-17T21:17:40.999429236+00:00", "label": "18 Oct 04:17", "price": 4.976, "status": "profit", "block_id": 38}, {"ts": "2026-10-18T01:54:34.993414508+00:00", "label": "18 Oct 08:54", "price": 4.943, "status": "profit", "block_id": 39}, {"ts": "2026-10-18T14:09:03.093340+00:00", "label": "18 Oct 21:09", "price": 4.911, "status": "combined", "block_id": 40}, {"ts": "2026-10-19T00:55:24.136059556+00:00", "label": "19 Oct 07:55", "price": 5.02, "status": "profit", "block_id": 42}, {"ts": "2026-10-18T14:09:03.093340+00:00", "label": "18 Oct 21:09", "price": 4.744, "status": "combined", "block_id": 41}, {"ts": "2026-10-20T01:15:58.236498+00:00", "label": "20 Oct 08:15", "price": 4.97, "status": "combined", "block_id": 43}, {"ts": "2026-10-20T11:18:18.408265+00:00", "label": "20 Oct 18:18", "price": 4.88301, "status": "combined", "block_id": 45}, {"ts": "2026-10-20T14:11:42.476991157+00:00", "label": "20 Oct 21:11", "price": 4.898, "status": "profit", "block_id": 47}, {"ts": "2026-10-20T01:15:58.236498+00:00", "label": "20 Oct 08:15", "price": 4.799, "status": "combined", "block_id": 44}, {"ts": "2026-10-20T11:18:18.408265+00:00", "label": "20 Oct 18:18", "price": 4.654, "status": "combined", "block_id": 46}, {"ts": "2026-10-20T17:55:10.127317114+00:00", "label": "21 Oct 00:55", "price": 4.949, "status": "profit", "block_id": 48}, {"ts": "2026-10-21T19:45:02.266439614+00:00", "label": "22 Oct 02:45", "price": 5.303, "status": "profit", "block_id": 49}, {"ts": "2026-10-22T01:00:59.144106853+00:00", "label": "22 Oct 08:00", "price": 5.286, "status": "profit", "block_id": 50}, {"ts": "2026-10-22T08:41:26.523805+00:00", "label": "22 Oct 15:41", "price": 5.141, "status": "combined", "block_id": 51}, {"ts": "2026-10-23T14:21:01.988531+00:00", "label": "23 Oct 21:21", "price": 5.04683, "status": "combined", "block_id": 53}, {"ts": "2026-10-22T08:41:26.523805+00:00", "label": "22 Oct 15:41", "price": 4.956, "status": "combined", "block_id": 52}, {"ts": "2026-10-24T00:39:21.565006+00:00", "label": "24 Oct 07:39", "price": 4.965778, "status": "combined", "block_id": 55}, {"ts": "2026-10-29T21:45:44.122452+00:00", "label": "30 Oct 04:45", "price": 4.869878, "status": "combined", "block_id": 57}, {"ts": "2026-10-23T14:21:01.988531+00:00", "label": "23 Oct 21:21", "price": 4.812, "status": "combined", "block_id": 54}, {"ts": "2026-10-24T00:39:21.565006+00:00", "label": "24 Oct 07:39", "price": 4.603, "status": "combined", "block_id": 56}, {"ts": "2026-12-09T03:00:11.005488+00:00", "label": "09 Dec 10:00", "price": 2.844, "status": "loss", "block_id": 59}, {"ts": "2026-10-29T21:45:44.122452+00:00", "label": "30 Oct 04:45", "price": 4.182, "status": "combined", "block_id": 58}], "count": 59, "first": 4.846, "last": 4.182}}, "WLD": {"today": {"coin": "WLD", "range": "today", "points": [], "sells": [], "count": 0, "first": null, "last": null}, "3d": {"coin": "WLD", "range": "3d", "points": [{"ts": "2026-10-26T21:02:34.300176+00:00", "label": "27 Oct 04:02", "price": 0.462047, "status": "loss", "block_id": 69, "sold": true}], "sells": [{"ts": "2026-12-09T03:00:11.199405+00:00", "label": "09 Dec 10:00", "price": 0.2016, "status": "loss", "block_id": 69}], "count": 1, "first": 0.462047, "last": 0.462047}, "1m": {"coin": "WLD", "range": "1m", "points": [{"ts": "2026-10-26T21:02:34.300176+00:00", "label": "27 Oct 04:02", "price": 0.462047, "status": "loss", "block_id": 69, "sold": true}], "sells": [{"ts": "2026-12-09T03:00:11.199405+00:00", "label": "09 Dec 10:00", "price": 0.2016, "status": "loss", "block_id": 69}], "count": 1, "first": 0.462047, "last": 0.462047}, "month": {"coin": "WLD", "range": "month", "points": [{"ts": "2026-10-26T21:02:34.300176+00:00", "label": "27 Oct 04:02", "price": 0.462047, "status": "loss", "block_id": 69, "sold": true}], "sells": [{"ts": "2026-12-09T03:00:11.199405+00:00", "label": "09 Dec 10:00", "price": 0.2016, "status": "loss", "block_id": 69}], "count": 1, "first": 0.462047, "last": 0.462047}, "all": {"coin": "WLD", "range": "all", "points": [{"ts": "2026-10-03T15:52:52.414810+00:00", "label": "03 Oct 22:52", "price": 0.5973, "status": "combined", "block_id": 1, "sold": true}, {"ts": "2026-10-04T20:01:51.995137+00:00", "label": "05 Oct 03:01", "price": 0.5757, "status": "profit", "block_id": 2, "sold": true}, {"ts": "2026-10-05T03:24:19.328204+00:00", "label": "05 Oct 10:24", "price": 0.5751, "status": "profit", "block_id": 3, "sold": true}, {"ts": "2026-10-05T09:41:39.498709+00:00", "label": "05 Oct 16:41", "price": 0.578, "status": "combined", "block_id": 4, "sold": true}, {"ts": "2026-10-05T22:27:23.763900+00:00", "label": "06 Oct 05:27", "price": 0.556651, "status": "combined", "block_id": 7, "sold": true}, {"ts": "2026-10-06T07:12:58.581942+00:00", "label": "06 Oct 14:12", "price": 0.547493, "status": "combined", "block_id": 9, "sold": true}, {"ts": "2026-10-06T12:55:16.108294+00:00", "label": "06 Oct 19:55", "price": 0.541979, "status": "combined", "block_id": 11, "sold": true}, {"ts": "2026-10-06T16:56:46.048900+00:00", "label": "06 Oct 23:56", "price": 0.538496, "status": "combined", "block_id": 13, "sold": true}, {"ts": "2026-10-06T17:02:39.820011+00:00", "label": "07 Oct 00:02", "price": 0.5497, "status": "combined", "block_id": 5, "sold": true}, {"ts": "2026-10-06T19:58:41.628662+00:00", "label": "07 Oct 02:58", "price": 0.536125, "status": "combined", "block_id": 15, "sold": true}, {"ts": "2026-10-06T22:21:18.491214+00:00", "label": "07 Oct 05:21", "price": 0.534073, "status": "combined", "block_id": 17, "sold": true}, {"ts": "2026-10-07T00:18:04.485451+00:00", "label": "07 Oct 07:18", "price": 0.532273, "status": "combined", "block_id": 19, "sold": true}, {"ts": "2026-10-07T01:54:22.519421+00:00", "label": "07 Oct 08:54", "price": 0.530596, "status": "loss", "block_id": 21, "sold": true}, {"ts": "2026-10-07T15:02:07.306005+00:00", "label": "07 Oct 22:02", "price": 0.5096, "status": "combined", "block_id": 6, "sold": true}, {"ts": "2026-10-07T15:32:34.322770+00:00", "label": "07 Oct 22:32", "price": 0.5137, "status": "combined", "block_id": 8, "sold": true}, {"ts": "2026-10-07T15:47:51.013211+00:00", "label": "07 Oct 22:47", "price": 0.516, "status": "combined", "block_id": 10, "sold": true}, {"ts": "2026-10-07T16:03:09.041266+00:00", "label": "07 Oct 23:03", "price": 0.5185, "status": "combined", "block_id": 12, "sold": true}, {"ts": "2026-10-07T16:28:39.381886+00:00", "label": "07 Oct 23:28", "price": 0.5201, "status": "combined", "block_id": 14, "sold": true}, {"ts": "2026-10-07T16:44:00.583153+00:00", "label": "07 Oct 23:44", "price": 0.5182, "status": "combined", "block_id": 16, "sold": true}, {"ts": "2026-10-07T17:14:40.584354+00:00", "label": "08 Oct 00:14", "price": 0.5166, "status": "combined", "block_id": 18, "sold": true}, {"ts": "2026-10-07T17:24:58.450917+00:00", "label": "08 Oct 00:24", "price": 0.5144, "status": "combined", "block_id": 20, "sold": true}, {"ts": "2026-10-08T10:50:12.253014+00:00", "label": "08 Oct 17:50", "price": 0.5162, "status": "combined", "block_id": 22, "sold": true}, {"ts": "2026-10-08T13:09:12.744480+00:00", "label": "08 Oct 20:09", "price": 0.504325, "status": "combined", "block_id": 24, "sold": true}, {"ts": "2026-10-08T14:03:55.005054+00:00", "label": "08 Oct 21:03", "price": 0.495801, "status": "profit", "block_id": 26, "sold": true}, {"ts": "2026-10-08T15:21:51.721558+00:00", "label": "08 Oct 22:21", "price": 0.492992, "status": "combined", "block_id": 23, "sold": true}, {"ts": "2026-10-08T15:47:53.771387+00:00", "label": "08 Oct 22:47", "price": 0.4796, "status": "combined", "block_id": 25, "sold": true}, {"ts": "2026-10-10T07:40:45.526406+00:00", "label": "10 Oct 14:40", "price": 0.5525, "status": "profit", "block_id": 27, "sold": true}, {"ts": "2026-10-11T03:22:39.063301+00:00", "label": "11 Oct 10:22", "price": 0.5492, "status": "profit", "block_id": 28, "sold": true}, {"ts": "2026-10-11T07:24:09.870231+00:00", "label": "11 Oct 14:24", "price": 0.5484, "status": "profit", "block_id": 29, "sold": true}, {"ts": "2026-10-11T17:45:57.508403+00:00", "label": "12 Oct 00:45", "price": 0.5675, "status": "combined", "block_id": 30, "sold": true}, {"ts": "2026-10-11T19:30:26.115677+00:00", "label": "12 Oct 02:30", "price": 0.558146, "status": "combined", "block_id": 32, "sold": true}, {"ts": "2026-10-11T21:11:28.227653+00:00", "label": "12 Oct 04:11", "price": 0.5491, "status": "combined", "block_id": 31, "sold": true}, {"ts": "2026-10-12T02:01:12.644263+00:00", "label": "12 Oct 09:01", "price": 0.547502, "status": "combined", "block_id": 34, "sold": true}, {"ts": "2026-10-12T07:15:18.757777+00:00", "label": "12 Oct 14:15", "price": 0.536693, "status": "loss", "block_id": 36, "sold": true}, {"ts": "2026-10-12T14:19:12.684695+00:00", "label": "12 Oct 21:19", "price": 0.5274, "status": "combined", "block_id": 33, "sold": true}, {"ts": "2026-10-12T21:47:09.677777+00:00", "label": "13 Oct 04:47", "price": 0.506689, "status": "combined", "block_id": 35, "sold": true}, {"ts": "2026-10-16T09:33:14.961149+00:00", "label": "16 Oct 16:33", "price": 0.5223, "status": "profit", "block_id": 37, "sold": true}, {"ts": "2026-10-16T13:21:04.149273+00:00", "label": "16 Oct 20:21", "price": 0.5304, "status": "combined", "block_id": 38, "sold": true}, {"ts": "2026-10-16T14:37:34.231597+00:00", "label": "16 Oct 21:37", "price": 0.521242, "status": "combined", "block_id": 40, "sold": true}, {"ts": "2026-10-16T15:33:29.408638+00:00", "label": "16 Oct 22:33", "price": 0.511832, "status": "profit", "block_id": 42, "sold": true}, {"ts": "2026-10-16T15:51:26.382831+00:00", "label": "16 Oct 22:51", "price": 0.5124, "status": "combined", "block_id": 39, "sold": true}, {"ts": "2026-10-16T17:19:26.960054+00:00", "label": "17 Oct 00:19", "price": 0.494, "status": "combined", "block_id": 41, "sold": true}, {"ts": "2026-10-17T08:39:56.095600+00:00", "label": "17 Oct 15:39", "price": 0.5214, "status": "combined", "block_id": 43, "sold": true}, {"ts": "2026-10-17T10:51:50.709708+00:00", "label": "17 Oct 17:51", "price": 0.512811, "status": "combined", "block_id": 45, "sold": true}, {"ts": "2026-10-17T12:59:28.726097+00:00", "label": "17 Oct 19:59", "price": 0.5045, "status": "combined", "block_id": 44, "sold": true}, {"ts": "2026-10-17T12:59:39.531218+00:00", "label": "17 Oct 19:59", "price": 0.50459, "status": "combined", "block_id": 47, "sold": true}, {"ts": "2026-10-17T17:03:35.136768+00:00", "label": "18 Oct 00:03", "price": 0.4889, "status": "combined", "block_id": 46, "sold": true}, {"ts": "2026-10-17T21:05:01.454603+00:00", "label": "18 Oct 04:05", "price": 0.494525, "status": "profit", "block_id": 49, "sold": true}, {"ts": "2026-10-18T19:30:51.251489+00:00", "label": "19 Oct 02:30", "price": 0.466618, "status": "combined", "block_id": 48, "sold": true}, {"ts": "2026-10-20T05:38:57.796337+00:00", "label": "20 Oct 12:38", "price": 0.5371, "status": "profit", "block_id": 50, "sold": true}, {"ts": "2026-10-20T15:26:32.481447+00:00", "label": "20 Oct 22:26", "price": 0.5612, "status": "profit", "block_id": 51, "sold": true}, {"ts": "2026-10-21T14:04:33.382186+00:00", "label": "21 Oct 21:04", "price": 0.5704, "status": "profit", "block_id": 52, "sold": true}, {"ts": "2026-10-22T02:20:48.347967+00:00", "label": "22 Oct 09:20", "price": 0.5685, "status": "combined", "block_id": 53, "sold": true}, {"ts": "2026-10-22T03:59:04.578690+00:00", "label": "22 Oct 10:59", "price": 0.558524, "status": "combined", "block_id": 55, "sold": true}, {"ts": "2026-10-22T05:33:52.870242+00:00", "label": "22 Oct 12:33", "price": 0.5489, "status": "combined", "block_id": 54, "sold": true}, {"ts": "2026-10-22T08:04:02.972003+00:00", "label": "22 Oct 15:04", "price": 0.547349, "status": "profit", "block_id": 57, "sold": true}, {"ts": "2026-10-22T15:45:28.074960+00:00", "label": "22 Oct 22:45", "price": 0.5263, "status": "combined", "block_id": 56, "sold": true}, {"ts": "2026-10-22T20:18:21.552507+00:00", "label": "23 Oct 03:18", "price": 0.5468, "status": "profit", "block_id": 58, "sold": true}, {"ts": "2026-10-23T09:29:51.318100+00:00", "label": "23 Oct 16:29", "price": 0.5396, "status": "combined", "block_id": 59, "sold": true}, {"ts": "2026-10-23T14:29:59.936304+00:00", "label": "23 Oct 21:29", "price": 0.530021, "status": "combined", "block_id": 61, "sold": true}, {"ts": "2026-10-23T17:14:22.740908+00:00", "label": "24 Oct 00:14", "price": 0.518752, "status": "combined", "block_id": 63, "sold": true}, {"ts": "2026-10-23T18:41:38.674925+00:00", "label": "24 Oct 01:41", "price": 0.508681, "status": "combined", "block_id": 65, "sold": true}, {"ts": "2026-10-23T19:19:38.788842+00:00", "label": "24 Oct 02:19", "price": 0.520777, "status": "combined", "block_id": 60, "sold": true}, {"ts": "2026-10-23T22:22:55.652749+00:00", "label": "24 Oct 05:22", "price": 0.4976, "status": "combined", "block_id": 62, "sold": true}, {"ts": "2026-10-23T22:44:05.731138+00:00", "label": "24 Oct 05:44", "price": 0.4807, "status": "combined", "block_id": 64, "sold": true}, {"ts": "2026-10-24T03:18:01.058443+00:00", "label": "24 Oct 10:18", "price": 0.493155, "status": "combined", "block_id": 67, "sold": true}, {"ts": "2026-10-25T09:02:28.240657+00:00", "label": "25 Oct 16:02", "price": 0.4395, "status": "combined", "block_id": 66, "sold": true}, {"ts": "2026-10-26T21:02:34.300176+00:00", "label": "27 Oct 04:02", "price": 0.462047, "status": "loss", "block_id": 69, "sold": true}, {"ts": "2026-11-05T15:18:00.941653+00:00", "label": "05 Nov 22:18", "price": 0.3512, "status": "combined", "block_id": 68, "sold": true}], "sells": [{"ts": "2026-10-07T15:31:26.556024+00:00", "label": "07 Oct 22:31", "price": 0.5973, "status": "combined", "block_id": 1}, {"ts": "2026-10-05T00:04:34.327536230+00:00", "label": "05 Oct 07:04", "price": 0.5813, "status": "profit", "block_id": 2}, {"ts": "2026-10-05T07:58:47.487808152+00:00", "label": "05 Oct 14:58", "price": 0.580707, "status": "profit", "block_id": 3}, {"ts": "2026-10-07T15:31:26.556024+00:00", "label": "07 Oct 22:31", "price": 0.578, "status": "combined", "block_id": 4}, {"ts": "2026-10-07T15:46:24.883549+00:00", "label": "07 Oct 22:46", "price": 0.556651, "status": "combined", "block_id": 7}, {"ts": "2026-10-07T16:01:21.730488+00:00", "label": "07 Oct 23:01", "price": 0.547493, "status": "combined", "block_id": 9}, {"ts": "2026-10-07T16:18:34.337511+00:00", "label": "07 Oct 23:18", "price": 0.541979, "status": "combined", "block_id": 11}, {"ts": "2026-10-07T16:33:26.500011+00:00", "label": "07 Oct 23:33", "price": 0.538496, "status": "combined", "block_id": 13}, {"ts": "2026-10-07T15:31:26.556024+00:00", "label": "07 Oct 22:31", "price": 0.5497, "status": "combined", "block_id": 5}, {"ts": "2026-10-07T16:48:14.770549+00:00", "label": "07 Oct 23:48", "price": 0.536125, "status": "combined", "block_id": 15}, {"ts": "2026-10-07T17:20:03.617739+00:00", "label": "08 Oct 00:20", "price": 0.534073, "status": "combined", "block_id": 17}, {"ts": "2026-10-07T17:34:50.218148+00:00", "label": "08 Oct 00:34", "price": 0.532273, "status": "combined", "block_id": 19}, {"ts": "2026-10-08T07:04:51.168189285+00:00", "label": "08 Oct 14:04", "price": 0.5245, "status": "loss", "block_id": 21}, {"ts": "2026-10-07T15:31:26.556024+00:00", "label": "07 Oct 22:31", "price": 0.5096, "status": "combined", "block_id": 6}, {"ts": "2026-10-07T15:46:24.883549+00:00", "label": "07 Oct 22:46", "price": 0.5137, "status": "combined", "block_id": 8}, {"ts": "2026-10-07T16:01:21.730488+00:00", "label": "07 Oct 23:01", "price": 0.516, "status": "combined", "block_id": 10}, {"ts": "2026-10-07T16:18:34.337511+00:00", "label": "07 Oct 23:18", "price": 0.5185, "status": "combined", "block_id": 12}, {"ts": "2026-10-07T16:33:26.500011+00:00", "label": "07 Oct 23:33", "price": 0.5201, "status": "combined", "block_id": 14}, {"ts": "2026-10-07T16:48:14.770549+00:00", "label": "07 Oct 23:48", "price": 0.5182, "status": "combined", "block_id": 16}, {"ts": "2026-10-07T17:20:03.617739+00:00", "label": "08 Oct 00:20", "price": 0.5166, "status": "combined", "block_id": 18}, {"ts": "2026-10-07T17:34:50.218148+00:00", "label": "08 Oct 00:34", "price": 0.5144, "status": "combined", "block_id": 20}, {"ts": "2026-10-08T15:47:28.810064+00:00", "label": "08 Oct 22:47", "price": 0.5162, "status": "combined", "block_id": 22}, {"ts": "2026-10-08T16:04:51.169223+00:00", "label": "08 Oct 23:04", "price": 0.504325, "status": "combined", "block_id": 24}, {"ts": "2026-10-09T16:20:38.152382198+00:00", "label": "09 Oct 23:20", "price": 0.5005, "status": "profit", "block_id": 26}, {"ts": "2026-10-08T15:47:28.810064+00:00", "label": "08 Oct 22:47", "price": 0.492992, "status": "combined", "block_id": 23}, {"ts": "2026-10-08T16:04:51.169223+00:00", "label": "08 Oct 23:04", "price": 0.4796, "status": "combined", "block_id": 25}, {"ts": "2026-10-10T16:01:24.289002908+00:00", "label": "10 Oct 23:01", "price": 0.5577, "status": "profit", "block_id": 27}, {"ts": "2026-10-11T04:57:21.160479502+00:00", "label": "11 Oct 11:57", "price": 0.5602, "status": "profit", "block_id": 28}, {"ts": "2026-10-11T13:47:10.153314870+00:00", "label": "11 Oct 20:47", "price": 0.5594, "status": "profit", "block_id": 29}, {"ts": "2026-10-11T21:25:03.087059+00:00", "label": "12 Oct 04:25", "price": 0.5675, "status": "combined", "block_id": 30}, {"ts": "2026-10-12T14:28:42.902073+00:00", "label": "12 Oct 21:28", "price": 0.558146, "status": "combined", "block_id": 32}, {"ts": "2026-10-11T21:25:03.087059+00:00", "label": "12 Oct 04:25", "price": 0.5491, "status": "combined", "block_id": 31}, {"ts": "2026-10-12T21:55:11.127914+00:00", "label": "13 Oct 04:55", "price": 0.547502, "status": "combined", "block_id": 34}, {"ts": "2026-10-15T16:03:02.612528700+00:00", "label": "15 Oct 23:03", "price": 0.5017, "status": "loss", "block_id": 36}, {"ts": "2026-10-12T14:28:42.902073+00:00", "label": "12 Oct 21:28", "price": 0.5274, "status": "combined", "block_id": 33}, {"ts": "2026-10-12T21:55:11.127914+00:00", "label": "13 Oct 04:55", "price": 0.506689, "status": "combined", "block_id": 35}, {"ts": "2026-10-16T09:52:58.174076844+00:00", "label": "16 Oct 16:52", "price": 0.5274, "status": "profit", "block_id": 37}, {"ts": "2026-10-16T16:03:46.019598+00:00", "label": "16 Oct 23:03", "price": 0.5304, "status": "combined", "block_id": 38}, {"ts": "2026-10-16T17:27:59.993744+00:00", "label": "17 Oct 00:27", "price": 0.521242, "status": "combined", "block_id": 40}, {"ts": "2026-10-17T03:14:13.177306713+00:00", "label": "17 Oct 10:14", "price": 0.522, "status": "profit", "block_id": 42}, {"ts": "2026-10-16T16:03:46.019598+00:00", "label": "16 Oct 23:03", "price": 0.5124, "status": "combined", "block_id": 39}, {"ts": "2026-10-16T17:27:59.993744+00:00", "label": "17 Oct 00:27", "price": 0.494, "status": "combined", "block_id": 41}, {"ts": "2026-10-17T13:10:19.986765+00:00", "label": "17 Oct 20:10", "price": 0.5214, "status": "combined", "block_id": 43}, {"ts": "2026-10-17T17:05:19.854876+00:00", "label": "18 Oct 00:05", "price": 0.512811, "status": "combined", "block_id": 45}, {"ts": "2026-10-17T13:10:19.986765+00:00", "label": "17 Oct 20:10", "price": 0.5045, "status": "combined", "block_id": 44}, {"ts": "2026-10-18T19:33:20.915280+00:00", "label": "19 Oct 02:33", "price": 0.50459, "status": "combined", "block_id": 47}, {"ts": "2026-10-17T17:05:19.854876+00:00", "label": "18 Oct 00:05", "price": 0.4889, "status": "combined", "block_id": 46}, {"ts": "2026-10-19T08:07:21.162767646+00:00", "label": "19 Oct 15:07", "price": 0.5043, "status": "profit", "block_id": 49}, {"ts": "2026-10-18T19:33:20.915280+00:00", "label": "19 Oct 02:33", "price": 0.466618, "status": "combined", "block_id": 48}, {"ts": "2026-10-20T06:46:05.275547713+00:00", "label": "20 Oct 13:46", "price": 0.5424, "status": "profit", "block_id": 50}, {"ts": "2026-10-20T16:56:27.359032148+00:00", "label": "20 Oct 23:56", "price": 0.5667, "status": "profit", "block_id": 51}, {"ts": "2026-10-21T15:03:22.269575817+00:00", "label": "21 Oct 22:03", "price": 0.576, "status": "profit", "block_id": 52}, {"ts": "2026-10-22T05:35:34.072788+00:00", "label": "22 Oct 12:35", "price": 0.5685, "status": "combined", "block_id": 53}, {"ts": "2026-10-22T15:45:50.326668+00:00", "label": "22 Oct 22:45", "price": 0.558524, "status": "combined", "block_id": 55}, {"ts": "2026-10-22T05:35:34.072788+00:00", "label": "22 Oct 12:35", "price": 0.5489, "status": "combined", "block_id": 54}, {"ts": "2026-10-22T18:34:26.309945644+00:00", "label": "23 Oct 01:34", "price": 0.5528, "status": "profit", "block_id": 57}, {"ts": "2026-10-22T15:45:50.326668+00:00", "label": "22 Oct 22:45", "price": 0.5263, "status": "combined", "block_id": 56}, {"ts": "2026-10-23T01:35:02.546740879+00:00", "label": "23 Oct 08:35", "price": 0.552018, "status": "profit", "block_id": 58}, {"ts": "2026-10-23T19:20:03.835110+00:00", "label": "24 Oct 02:20", "price": 0.5396, "status": "combined", "block_id": 59}, {"ts": "2026-10-23T22:23:19.957592+00:00", "label": "24 Oct 05:23", "price": 0.530021, "status": "combined", "block_id": 61}, {"ts": "2026-10-23T22:44:43.090016+00:00", "label": "24 Oct 05:44", "price": 0.518752, "status": "combined", "block_id": 63}, {"ts": "2026-10-25T09:06:30.030607+00:00", "label": "25 Oct 16:06", "price": 0.508681, "status": "combined", "block_id": 65}, {"ts": "2026-10-23T19:20:03.835110+00:00", "label": "24 Oct 02:20", "price": 0.520777, "status": "combined", "block_id": 60}, {"ts": "2026-10-23T22:23:19.957592+00:00", "label": "24 Oct 05:23", "price": 0.4976, "status": "combined", "block_id": 62}, {"ts": "2026-10-23T22:44:43.090016+00:00", "label": "24 Oct 05:44", "price": 0.4807, "status": "combined", "block_id": 64}, {"ts": "2026-11-05T15:18:52.593464+00:00", "label": "05 Nov 22:18", "price": 0.493155, "status": "combined", "block_id": 67}, {"ts": "2026-10-25T09:06:30.030607+00:00", "label": "25 Oct 16:06", "price": 0.4395, "status": "combined", "block_id": 66}, {"ts": "2026-12-09T03:00:11.199405+00:00", "label": "09 Dec 10:00", "price": 0.2016, "status": "loss", "block_id": 69}, {"ts": "2026-11-05T15:18:52.593464+00:00", "label": "05 Nov 22:18", "price": 0.3512, "status": "combined", "block_id": 68}], "count": 69, "first": 0.5973, "last": 0.3512}}, "ZEC": {"today": {"coin": "ZEC", "range": "today", "points": [], "sells": [], "count": 0, "first": null, "last": null}, "3d": {"coin": "ZEC", "range": "3d", "points": [], "sells": [], "count": 0, "first": null, "last": null}, "1m": {"coin": "ZEC", "range": "1m", "points": [], "sells": [], "count": 0, "first": null, "last": null}, "month": {"coin": "ZEC", "range": "month", "points": [], "sells": [], "count": 0, "first": null, "last": null}, "all": {"coin": "ZEC", "range": "all", "points": [{"ts": "2026-10-03T23:05:27.617090+00:00", "label": "04 Oct 06:05", "price": 1287.84, "status": "profit", "block_id": 1, "sold": true}, {"ts": "2026-10-05T04:34:27.980360+00:00", "label": "05 Oct 11:34", "price": 1317.01, "status": "profit", "block_id": 2, "sold": true}, {"ts": "2026-10-05T14:55:12.446092+00:00", "label": "05 Oct 21:55", "price": 1318.81, "status": "profit", "block_id": 3, "sold": true}, {"ts": "2026-10-06T06:14:56.516893+00:00", "label": "06 Oct 13:14", "price": 1319.94, "status": "profit", "block_id": 4, "sold": true}, {"ts": "2026-10-06T21:15:54.925807+00:00", "label": "07 Oct 04:15", "price": 1333.98, "status": "profit", "block_id": 5, "sold": true}, {"ts": "2026-10-07T02:23:35.668640+00:00", "label": "07 Oct 09:23", "price": 1315.36, "status": "profit", "block_id": 6, "sold": true}, {"ts": "2026-10-07T11:55:12.731396+00:00", "label": "07 Oct 18:55", "price": 1292.984444, "status": "profit", "block_id": 7, "sold": true}, {"ts": "2026-10-08T10:52:15.319020+00:00", "label": "08 Oct 17:52", "price": 1206.33, "status": "combined", "block_id": 8, "sold": true}, {"ts": "2026-10-08T13:10:43.492000+00:00", "label": "08 Oct 20:10", "price": 1180.274286, "status": "combined", "block_id": 10, "sold": true}, {"ts": "2026-10-08T14:08:45.996976+00:00", "label": "08 Oct 21:08", "price": 1159.022418, "status": "profit", "block_id": 12, "sold": true}, {"ts": "2026-10-08T15:22:23.066309+00:00", "label": "08 Oct 22:22", "price": 1155.5, "status": "combined", "block_id": 9, "sold": true}, {"ts": "2026-10-08T15:58:24.061931+00:00", "label": "08 Oct 22:58", "price": 1118.88, "status": "combined", "block_id": 11, "sold": true}, {"ts": "2026-10-09T14:05:32.323744+00:00", "label": "09 Oct 21:05", "price": 1210.295862, "status": "profit", "block_id": 13, "sold": true}, {"ts": "2026-10-11T21:18:04.945250+00:00", "label": "12 Oct 04:18", "price": 1252.1325, "status": "profit", "block_id": 14, "sold": true}, {"ts": "2026-10-12T08:20:45.863664+00:00", "label": "12 Oct 15:20", "price": 1308.11, "status": "combined", "block_id": 15, "sold": true}, {"ts": "2026-10-12T12:02:03.209210+00:00", "label": "12 Oct 19:02", "price": 1286.187706, "status": "combined", "block_id": 17, "sold": true}, {"ts": "2026-10-12T14:31:58.986271+00:00", "label": "12 Oct 21:31", "price": 1265.761205, "status": "combined", "block_id": 19, "sold": true}, {"ts": "2026-10-12T15:39:19.148473+00:00", "label": "12 Oct 22:39", "price": 1264.664, "status": "combined", "block_id": 16, "sold": true}, {"ts": "2026-10-12T17:07:13.478461+00:00", "label": "13 Oct 00:07", "price": 1238.95469, "status": "profit", "block_id": 21, "sold": true}, {"ts": "2026-10-12T19:18:41.437143+00:00", "label": "13 Oct 02:18", "price": 1226.7, "status": "combined", "block_id": 18, "sold": true}, {"ts": "2026-10-13T00:16:43.573519+00:00", "label": "13 Oct 07:16", "price": 1164.79, "status": "combined", "block_id": 20, "sold": true}, {"ts": "2026-10-14T08:42:07.995499+00:00", "label": "14 Oct 15:42", "price": 1239.88, "status": "combined", "block_id": 22, "sold": true}, {"ts": "2026-10-14T11:30:28.364892+00:00", "label": "14 Oct 18:30", "price": 1215.679739, "status": "combined", "block_id": 24, "sold": true}, {"ts": "2026-10-14T12:36:32.132619+00:00", "label": "14 Oct 19:36", "price": 1195.323125, "status": "combined", "block_id": 26, "sold": true}, {"ts": "2026-10-14T14:10:15.156179+00:00", "label": "14 Oct 21:10", "price": 1192.71, "status": "combined", "block_id": 23, "sold": true}, {"ts": "2026-10-14T14:41:04.809481+00:00", "label": "14 Oct 21:41", "price": 1156.945902, "status": "combined", "block_id": 25, "sold": true}, {"ts": "2026-10-14T16:32:06.076749+00:00", "label": "14 Oct 23:32", "price": 1171.423556, "status": "loss", "block_id": 28, "sold": true}, {"ts": "2026-10-15T03:30:11.380987+00:00", "label": "15 Oct 10:30", "price": 1104.656508, "status": "combined", "block_id": 27, "sold": true}, {"ts": "2026-10-16T03:40:45.332323+00:00", "label": "16 Oct 10:40", "price": 1202.668448, "status": "profit", "block_id": 29, "sold": true}, {"ts": "2026-10-16T15:01:44.806651+00:00", "label": "16 Oct 22:01", "price": 1206.67, "status": "combined", "block_id": 30, "sold": true}, {"ts": "2026-10-16T15:56:40.714787+00:00", "label": "16 Oct 22:56", "price": 1182.14339, "status": "combined", "block_id": 32, "sold": true}, {"ts": "2026-10-16T16:49:46.759318+00:00", "label": "16 Oct 23:49", "price": 1158.434333, "status": "combined", "block_id": 31, "sold": true}, {"ts": "2026-10-17T00:32:29.085982+00:00", "label": "17 Oct 07:32", "price": 1162.953222, "status": "combined", "block_id": 34, "sold": true}, {"ts": "2026-10-17T12:02:25.683500+00:00", "label": "17 Oct 19:02", "price": 1137.512846, "status": "profit", "block_id": 36, "sold": true}, {"ts": "2026-10-17T16:54:10.824708+00:00", "label": "17 Oct 23:54", "price": 1126.43, "status": "combined", "block_id": 33, "sold": true}, {"ts": "2026-10-18T19:24:05.494911+00:00", "label": "19 Oct 02:24", "price": 1068.13, "status": "combined", "block_id": 35, "sold": true}, {"ts": "2026-10-19T10:31:14.055824+00:00", "label": "19 Oct 17:31", "price": 1142.69, "status": "profit", "block_id": 37, "sold": true}, {"ts": "2026-10-19T23:36:46.112421+00:00", "label": "20 Oct 06:36", "price": 1151.14, "status": "profit", "block_id": 38, "sold": true}, {"ts": "2026-10-20T15:14:54.761527+00:00", "label": "20 Oct 22:14", "price": 1189.997966, "status": "profit", "block_id": 39, "sold": true}, {"ts": "2026-10-21T23:30:08.229983+00:00", "label": "22 Oct 06:30", "price": 1306.81, "status": "profit", "block_id": 40, "sold": true}, {"ts": "2026-10-22T04:36:15.064078+00:00", "label": "22 Oct 11:36", "price": 1284.748889, "status": "combined", "block_id": 41, "sold": true}, {"ts": "2026-10-22T06:49:19.750496+00:00", "label": "22 Oct 13:49", "price": 1260.521892, "status": "combined", "block_id": 43, "sold": true}, {"ts": "2026-10-22T08:55:24.190260+00:00", "label": "22 Oct 15:55", "price": 1237.57, "status": "combined", "block_id": 42, "sold": true}, {"ts": "2026-10-22T10:24:27.357164+00:00", "label": "22 Oct 17:24", "price": 1239.280888, "status": "profit", "block_id": 45, "sold": true}, {"ts": "2026-10-22T17:16:09.845788+00:00", "label": "23 Oct 00:16", "price": 1198.63, "status": "combined", "block_id": 44, "sold": true}, {"ts": "2026-10-23T22:34:07.402396+00:00", "label": "24 Oct 05:34", "price": 1195.59, "status": "combined", "block_id": 46, "sold": true}, {"ts": "2026-10-24T03:54:28.622297+00:00", "label": "24 Oct 10:54", "price": 1175.775167, "status": "profit", "block_id": 48, "sold": true}, {"ts": "2026-10-24T09:04:19.638266+00:00", "label": "24 Oct 16:04", "price": 1156.61, "status": "combined", "block_id": 47, "sold": true}, {"ts": "2026-10-24T20:10:12.217432+00:00", "label": "25 Oct 03:10", "price": 1207.67, "status": "profit", "block_id": 49, "sold": true}, {"ts": "2026-10-25T06:54:49.042009+00:00", "label": "25 Oct 13:54", "price": 1188.32, "status": "profit", "block_id": 50, "sold": true}, {"ts": "2026-10-25T21:49:54.562337+00:00", "label": "26 Oct 04:49", "price": 1201.409138, "status": "profit", "block_id": 51, "sold": true}, {"ts": "2026-10-26T03:44:00.167618+00:00", "label": "26 Oct 10:44", "price": 1182.91, "status": "profit", "block_id": 52, "sold": true}, {"ts": "2026-10-26T16:35:45.559003+00:00", "label": "26 Oct 23:35", "price": 1224.575614, "status": "profit", "block_id": 53, "sold": true}, {"ts": "2026-10-26T23:06:58.019460+00:00", "label": "27 Oct 06:06", "price": 1213.67, "status": "profit", "block_id": 54, "sold": true}, {"ts": "2026-10-28T12:37:22.726705+00:00", "label": "28 Oct 19:37", "price": 1287.08, "status": "profit", "block_id": 55, "sold": true}, {"ts": "2026-10-29T01:52:18.743505+00:00", "label": "29 Oct 08:52", "price": 1273.0, "status": "profit", "block_id": 56, "sold": true}, {"ts": "2026-10-29T17:42:49.725377+00:00", "label": "30 Oct 00:42", "price": 1339.471346, "status": "combined", "block_id": 57, "sold": true}, {"ts": "2026-10-29T19:10:37.629350+00:00", "label": "30 Oct 02:10", "price": 1314.873302, "status": "combined", "block_id": 59, "sold": true}, {"ts": "2026-10-29T19:43:54.834663+00:00", "label": "30 Oct 02:43", "price": 1287.608098, "status": "profit", "block_id": 61, "sold": true}, {"ts": "2026-10-29T20:35:10.425768+00:00", "label": "30 Oct 03:35", "price": 1291.186296, "status": "combined", "block_id": 58, "sold": true}, {"ts": "2026-10-29T20:45:48.935773+00:00", "label": "30 Oct 03:45", "price": 1236.904386, "status": "combined", "block_id": 60, "sold": true}, {"ts": "2026-10-29T22:04:27.728206+00:00", "label": "30 Oct 05:04", "price": 1257.37, "status": "profit", "block_id": 62, "sold": true}, {"ts": "2026-10-30T07:49:51.346249+00:00", "label": "30 Oct 14:49", "price": 1246.406607, "status": "profit", "block_id": 63, "sold": true}, {"ts": "2026-10-30T13:30:47.125284+00:00", "label": "30 Oct 20:30", "price": 1235.08, "status": "profit", "block_id": 64, "sold": true}, {"ts": "2026-10-30T18:35:07.047400+00:00", "label": "31 Oct 01:35", "price": 1214.96, "status": "profit", "block_id": 65, "sold": true}, {"ts": "2026-10-31T22:51:19.755427+00:00", "label": "01 Nov 05:51", "price": 1251.14125, "status": "profit", "block_id": 66, "sold": true}, {"ts": "2026-11-02T09:40:01.522002+00:00", "label": "02 Nov 16:40", "price": 1251.83, "status": "profit", "block_id": 67, "sold": true}, {"ts": "2026-11-02T16:30:05.616282+00:00", "label": "02 Nov 23:30", "price": 1230.78, "status": "combined", "block_id": 68, "sold": true}, {"ts": "2026-11-02T17:02:14.656780+00:00", "label": "03 Nov 00:02", "price": 1205.038707, "status": "profit", "block_id": 70, "sold": true}, {"ts": "2026-11-02T17:33:18.306073+00:00", "label": "03 Nov 00:33", "price": 1180.17, "status": "combined", "block_id": 69, "sold": true}, {"ts": "2026-11-04T00:22:53.352159+00:00", "label": "04 Nov 07:22", "price": 1207.574828, "status": "profit", "block_id": 71, "sold": true}, {"ts": "2026-11-04T12:14:42.699188+00:00", "label": "04 Nov 19:14", "price": 1279.367091, "status": "profit", "block_id": 72, "sold": true}, {"ts": "2026-11-04T15:46:29.875210+00:00", "label": "04 Nov 22:46", "price": 1307.254074, "status": "profit", "block_id": 73, "sold": true}, {"ts": "2026-11-05T12:38:05.564434+00:00", "label": "05 Nov 19:38", "price": 1299.33, "status": "profit", "block_id": 74, "sold": true}, {"ts": "2026-11-05T15:00:43.535405+00:00", "label": "05 Nov 22:00", "price": 1267.34, "status": "profit", "block_id": 75, "sold": true}], "sells": [{"ts": "2026-10-03T23:39:53.545971902+00:00", "label": "04 Oct 06:39", "price": 1300.96, "status": "profit", "block_id": 1}, {"ts": "2026-10-05T08:46:46.651655183+00:00", "label": "05 Oct 15:46", "price": 1329.94, "status": "profit", "block_id": 2}, {"ts": "2026-10-05T22:29:40.075132743+00:00", "label": "06 Oct 05:29", "price": 1342.94, "status": "profit", "block_id": 3}, {"ts": "2026-10-06T08:55:21.820080949+00:00", "label": "06 Oct 15:55", "price": 1346.03, "status": "profit", "block_id": 4}, {"ts": "2026-10-07T01:22:20.349692368+00:00", "label": "07 Oct 08:22", "price": 1360.2, "status": "profit", "block_id": 5}, {"ts": "2026-10-07T03:13:11.364719346+00:00", "label": "07 Oct 10:13", "price": 1328.3, "status": "profit", "block_id": 6}, {"ts": "2026-10-07T13:43:13.439802986+00:00", "label": "07 Oct 20:43", "price": 1306.02, "status": "profit", "block_id": 7}, {"ts": "2026-10-08T15:47:30.767356+00:00", "label": "08 Oct 22:47", "price": 1206.33, "status": "combined", "block_id": 8}, {"ts": "2026-10-08T16:04:53.331952+00:00", "label": "08 Oct 23:04", "price": 1180.274286, "status": "combined", "block_id": 10}, {"ts": "2026-10-08T20:19:39.353194475+00:00", "label": "09 Oct 03:19", "price": 1170.56, "status": "profit", "block_id": 12}, {"ts": "2026-10-08T15:47:30.767356+00:00", "label": "08 Oct 22:47", "price": 1155.5, "status": "combined", "block_id": 9}, {"ts": "2026-10-08T16:04:53.331952+00:00", "label": "08 Oct 23:04", "price": 1118.88, "status": "combined", "block_id": 11}, {"ts": "2026-10-10T06:33:46.767991539+00:00", "label": "10 Oct 13:33", "price": 1222.65, "status": "profit", "block_id": 13}, {"ts": "2026-10-12T01:10:14.428871115+00:00", "label": "12 Oct 08:10", "price": 1276.28, "status": "profit", "block_id": 14}, {"ts": "2026-10-12T15:54:45.167357+00:00", "label": "12 Oct 22:54", "price": 1308.11, "status": "combined", "block_id": 15}, {"ts": "2026-10-12T19:30:26.297761+00:00", "label": "13 Oct 02:30", "price": 1286.187706, "status": "combined", "block_id": 17}, {"ts": "2026-10-13T00:28:24.820169+00:00", "label": "13 Oct 07:28", "price": 1265.761205, "status": "combined", "block_id": 19}, {"ts": "2026-10-12T15:54:45.167357+00:00", "label": "12 Oct 22:54", "price": 1264.664, "status": "combined", "block_id": 16}, {"ts": "2026-10-14T01:52:10.367051394+00:00", "label": "14 Oct 08:52", "price": 1275.44, "status": "profit", "block_id": 21}, {"ts": "2026-10-12T19:30:26.297761+00:00", "label": "13 Oct 02:30", "price": 1226.7, "status": "combined", "block_id": 18}, {"ts": "2026-10-13T00:28:24.820169+00:00", "label": "13 Oct 07:28", "price": 1164.79, "status": "combined", "block_id": 20}, {"ts": "2026-10-14T14:29:20.239812+00:00", "label": "14 Oct 21:29", "price": 1239.88, "status": "combined", "block_id": 22}, {"ts": "2026-10-14T14:47:26.574743+00:00", "label": "14 Oct 21:47", "price": 1215.679739, "status": "combined", "block_id": 24}, {"ts": "2026-10-15T03:31:53.251355+00:00", "label": "15 Oct 10:31", "price": 1195.323125, "status": "combined", "block_id": 26}, {"ts": "2026-10-14T14:29:20.239812+00:00", "label": "14 Oct 21:29", "price": 1192.71, "status": "combined", "block_id": 23}, {"ts": "2026-10-14T14:47:26.574743+00:00", "label": "14 Oct 21:47", "price": 1156.945902, "status": "combined", "block_id": 25}, {"ts": "2026-10-15T15:45:29.429380012+00:00", "label": "15 Oct 22:45", "price": 1163.38, "status": "loss", "block_id": 28}, {"ts": "2026-10-15T03:31:53.251355+00:00", "label": "15 Oct 10:31", "price": 1104.656508, "status": "combined", "block_id": 27}, {"ts": "2026-10-16T05:04:20.750942303+00:00", "label": "16 Oct 12:04", "price": 1239.83, "status": "profit", "block_id": 29}, {"ts": "2026-10-16T16:55:50.572521+00:00", "label": "16 Oct 23:55", "price": 1206.67, "status": "combined", "block_id": 30}, {"ts": "2026-10-17T16:55:43.690803+00:00", "label": "17 Oct 23:55", "price": 1182.14339, "status": "combined", "block_id": 32}, {"ts": "2026-10-16T16:55:50.572521+00:00", "label": "16 Oct 23:55", "price": 1158.434333, "status": "combined", "block_id": 31}, {"ts": "2026-10-18T19:33:23.209839+00:00", "label": "19 Oct 02:33", "price": 1162.953222, "status": "combined", "block_id": 34}, {"ts": "2026-10-19T00:45:06.377804574+00:00", "label": "19 Oct 07:45", "price": 1148.606545, "status": "profit", "block_id": 36}, {"ts": "2026-10-17T16:55:43.690803+00:00", "label": "17 Oct 23:55", "price": 1126.43, "status": "combined", "block_id": 33}, {"ts": "2026-10-18T19:33:23.209839+00:00", "label": "19 Oct 02:33", "price": 1068.13, "status": "combined", "block_id": 35}, {"ts": "2026-10-19T22:35:01.864217965+00:00", "label": "20 Oct 05:35", "price": 1153.81, "status": "profit", "block_id": 37}, {"ts": "2026-10-20T14:02:16.498299210+00:00", "label": "20 Oct 21:02", "price": 1197.97, "status": "profit", "block_id": 38}, {"ts": "2026-10-20T17:35:45.472155099+00:00", "label": "21 Oct 00:35", "price": 1213.76, "status": "profit", "block_id": 39}, {"ts": "2026-10-22T01:34:20.528084211+00:00", "label": "22 Oct 08:34", "price": 1319.25, "status": "profit", "block_id": 40}, {"ts": "2026-10-22T08:55:46.180306+00:00", "label": "22 Oct 15:55", "price": 1284.748889, "status": "combined", "block_id": 41}, {"ts": "2026-10-22T17:17:12.568827+00:00", "label": "23 Oct 00:17", "price": 1260.521892, "status": "combined", "block_id": 43}, {"ts": "2026-10-22T08:55:46.180306+00:00", "label": "22 Oct 15:55", "price": 1237.57, "status": "combined", "block_id": 42}, {"ts": "2026-10-23T14:03:03.440127516+00:00", "label": "23 Oct 21:03", "price": 1251.44, "status": "profit", "block_id": 45}, {"ts": "2026-10-22T17:17:12.568827+00:00", "label": "23 Oct 00:17", "price": 1198.63, "status": "combined", "block_id": 44}, {"ts": "2026-10-24T09:07:02.922347+00:00", "label": "24 Oct 16:07", "price": 1195.59, "status": "combined", "block_id": 46}, {"ts": "2026-10-24T19:07:51.441948382+00:00", "label": "25 Oct 02:07", "price": 1187.5, "status": "profit", "block_id": 48}, {"ts": "2026-10-24T09:07:02.922347+00:00", "label": "24 Oct 16:07", "price": 1156.61, "status": "combined", "block_id": 47}, {"ts": "2026-10-25T02:13:33.503121869+00:00", "label": "25 Oct 09:13", "price": 1219.411034, "status": "profit", "block_id": 49}, {"ts": "2026-10-25T12:14:30.448049829+00:00", "label": "25 Oct 19:14", "price": 1212.06, "status": "profit", "block_id": 50}, {"ts": "2026-10-25T22:11:50.443269387+00:00", "label": "26 Oct 05:11", "price": 1213.33, "status": "profit", "block_id": 51}, {"ts": "2026-10-26T06:09:02.459541637+00:00", "label": "26 Oct 13:09", "price": 1206.57, "status": "profit", "block_id": 52}, {"ts": "2026-10-26T17:23:30.440789163+00:00", "label": "27 Oct 00:23", "price": 1249.14, "status": "profit", "block_id": 53}, {"ts": "2026-10-27T01:23:58.439619151+00:00", "label": "27 Oct 08:23", "price": 1225.93, "status": "profit", "block_id": 54}, {"ts": "2026-10-28T20:14:55.436998367+00:00", "label": "29 Oct 03:14", "price": 1299.31, "status": "profit", "block_id": 55}, {"ts": "2026-10-29T14:48:53.579599877+00:00", "label": "29 Oct 21:48", "price": 1297.27, "status": "profit", "block_id": 56}, {"ts": "2026-10-29T20:36:28.239078+00:00", "label": "30 Oct 03:36", "price": 1339.471346, "status": "combined", "block_id": 57}, {"ts": "2026-10-29T20:46:50.291777+00:00", "label": "30 Oct 03:46", "price": 1314.873302, "status": "combined", "block_id": 59}, {"ts": "2026-10-29T21:36:44.768477+00:00", "label": "30 Oct 04:36", "price": 1289.45, "status": "profit", "block_id": 61}, {"ts": "2026-10-29T20:36:28.239078+00:00", "label": "30 Oct 03:36", "price": 1291.186296, "status": "combined", "block_id": 58}, {"ts": "2026-10-29T20:46:50.291777+00:00", "label": "30 Oct 03:46", "price": 1236.904386, "status": "combined", "block_id": 60}, {"ts": "2026-10-30T04:03:19.510031501+00:00", "label": "30 Oct 11:03", "price": 1269.79, "status": "profit", "block_id": 62}, {"ts": "2026-10-30T10:51:08.461530167+00:00", "label": "30 Oct 17:51", "price": 1258.9, "status": "profit", "block_id": 63}, {"ts": "2026-10-30T15:25:54.674909282+00:00", "label": "30 Oct 22:25", "price": 1246.872982, "status": "profit", "block_id": 64}, {"ts": "2026-10-30T19:59:10.736781048+00:00", "label": "31 Oct 02:59", "price": 1226.592931, "status": "profit", "block_id": 65}, {"ts": "2026-11-02T04:51:32.444882556+00:00", "label": "02 Nov 11:51", "price": 1275.0, "status": "profit", "block_id": 66}, {"ts": "2026-11-02T13:52:04.739477554+00:00", "label": "02 Nov 20:52", "price": 1264.12, "status": "profit", "block_id": 67}, {"ts": "2026-11-02T17:34:19.635090+00:00", "label": "03 Nov 00:34", "price": 1230.78, "status": "combined", "block_id": 68}, {"ts": "2026-11-03T18:24:39.465098060+00:00", "label": "04 Nov 01:24", "price": 1216.61, "status": "profit", "block_id": 70}, {"ts": "2026-11-02T17:34:19.635090+00:00", "label": "03 Nov 00:34", "price": 1180.17, "status": "combined", "block_id": 69}, {"ts": "2026-11-04T05:27:15.530821500+00:00", "label": "04 Nov 12:27", "price": 1231.84, "status": "profit", "block_id": 71}, {"ts": "2026-11-04T14:32:38.513866107+00:00", "label": "04 Nov 21:32", "price": 1304.208545, "status": "profit", "block_id": 72}, {"ts": "2026-11-05T03:30:00.461442546+00:00", "label": "05 Nov 10:30", "price": 1320.21, "status": "profit", "block_id": 73}, {"ts": "2026-11-05T13:56:25.465701107+00:00", "label": "05 Nov 20:56", "price": 1312.22, "status": "profit", "block_id": 74}, {"ts": "2026-11-05T16:21:48.458381520+00:00", "label": "05 Nov 23:21", "price": 1277.482909, "status": "profit", "block_id": 75}], "count": 75, "first": 1287.84, "last": 1267.34}}}, "profit": {"today": {"range": "today", "label": "Today", "rankings": [], "totals": {"realized": 0.0, "unrealized": 0.0, "realized_pct": 0.0, "unrealized_pct": 0.0, "total_pct": 0.0, "bot_count": 0}}, "3d": {"range": "3d", "label": "Last 3 Days", "rankings": [], "totals": {"realized": 0.0, "unrealized": 0.0, "realized_pct": 0.0, "unrealized_pct": 0.0, "total_pct": 0.0, "bot_count": 0}}, "1m": {"range": "1m", "label": "Last 30 Days", "rankings": [], "totals": {"realized": 0.0, "unrealized": 0.0, "realized_pct": 0.0, "unrealized_pct": 0.0, "total_pct": 0.0, "bot_count": 0}}, "month": {"range": "month", "label": "This Month", "rankings": [], "totals": {"realized": 0.0, "unrealized": 0.0, "realized_pct": 0.0, "unrealized_pct": 0.0, "total_pct": 0.0, "bot_count": 0}}, "all": {"range": "all", "label": "All Time", "rankings": [], "totals": {"realized": 0.0, "unrealized": 0.0, "realized_pct": 0.0, "unrealized_pct": 0.0, "total_pct": 0.0, "bot_count": 0}}}, "blocks": {"bots": [{"bot_name": "alvina-nearusdt", "base_asset": "NEAR", "symbol": "NEARUSDT", "current_price": 2.919, "start_price": 5.278, "is_idle": true, "active_count": 0, "sold_count": 59, "active_spent": 0, "active_value": 0.0, "unrealized_total": 0.0, "realized_pnl": -123.345493, "total_capital": 790.0, "tp_mode": "trailing", "active_blocks": [], "recent_sold": [{"id": 59, "entry_price": 4.715059299191375, "sold_price": 2.844, "qty": 74.2, "realized_pnl": -138.8326, "sold_reason": "manual cut-loss", "sold_reason_label": "manual cut-loss", "entry_time": "2026-10-24T14:19:30.839577+00:00", "sold_time": "2026-12-09T03:00:11.005488+00:00", "age_days": 45.528}, {"id": 57, "entry_price": 4.869878260869566, "sold_price": 4.869878260869566, "qty": 57.5, "realized_pnl": 0.0, "sold_reason": "combined", "sold_reason_label": "combined", "entry_time": "2026-10-23T01:18:56.438780+00:00", "sold_time": "2026-10-29T21:45:44.122452+00:00", "age_days": 6.852}, {"id": 58, "entry_price": 4.182, "sold_price": 4.182, "qty": 16.7, "realized_pnl": 0.0, "sold_reason": "combined", "sold_reason_label": "combined", "entry_time": "2026-10-29T21:45:12.039927+00:00", "sold_time": "2026-10-29T21:45:44.122452+00:00", "age_days": 0.0}]}, {"bot_name": "alvina-wldusdt", "base_asset": "WLD", "symbol": "WLDUSDT", "current_price": 0.2044, "start_price": 0.556712, "is_idle": true, "active_count": 0, "sold_count": 69, "active_spent": 0, "active_value": 0.0, "unrealized_total": 0.0, "realized_pnl": -241.814282, "total_capital": 790.0, "tp_mode": "trailing", "active_blocks": [], "recent_sold": [{"id": 69, "entry_price": 0.4620465456545655, "sold_price": 0.2016, "qty": 909.0, "realized_pnl": -236.74591, "sold_reason": "manual cut-loss", "sold_reason_label": "manual cut-loss", "entry_time": "2026-10-26T21:02:34.300176+00:00", "sold_time": "2026-12-09T03:00:11.199405+00:00", "age_days": 43.248}, {"id": 67, "entry_price": 0.4931547900817132, "sold_price": 0.4931547900817132, "qty": 709.8, "realized_pnl": 0.0, "sold_reason": "combined", "sold_reason_label": "combined", "entry_time": "2026-10-24T03:18:01.058443+00:00", "sold_time": "2026-11-05T15:18:52.593464+00:00", "age_days": 12.501}, {"id": 68, "entry_price": 0.3512, "sold_price": 0.3512, "qty": 199.2, "realized_pnl": 0.0, "sold_reason": "combined", "sold_reason_label": "combined", "entry_time": "2026-11-05T15:18:00.941653+00:00", "sold_time": "2026-11-05T15:18:52.593464+00:00", "age_days": 0.001}]}, {"bot_name": "alvina-zecusdt", "base_asset": "ZEC", "symbol": "ZECUSDT", "current_price": 763.63, "start_price": 1362.4611132963835, "is_idle": true, "active_count": 0, "sold_count": 75, "active_spent": 0, "active_value": 0.0, "unrealized_total": 0.0, "realized_pnl": 50.558082, "total_capital": 790.0, "tp_mode": "trailing", "active_blocks": [], "recent_sold": [{"id": 75, "entry_price": 1267.34, "sold_price": 1277.482909090909, "qty": 0.055, "realized_pnl": 0.55786, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-11-05T15:00:43.535405+00:00", "sold_time": "2026-11-05T16:21:48.458381520+00:00", "age_days": 0.056}, {"id": 74, "entry_price": 1299.33, "sold_price": 1312.22, "qty": 0.054, "realized_pnl": 0.69606, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-11-05T12:38:05.564434+00:00", "sold_time": "2026-11-05T13:56:25.465701107+00:00", "age_days": 0.054}, {"id": 73, "entry_price": 1307.254074074074, "sold_price": 1320.21, "qty": 0.054, "realized_pnl": 0.69962, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-11-04T15:46:29.875210+00:00", "sold_time": "2026-11-05T03:30:00.461442546+00:00", "age_days": 0.489}]}], "totals": {"bot_count": 3, "active_blocks": 0, "active_spent": 0, "active_value": 0.0, "unrealized_total": 0.0, "realized_total": -314.601693, "expired_days_threshold": 0}}, "periods": [{"account": "alvina", "period_no": 1, "start_date": "2026-10-03", "end_date": "2026-12-09", "status": "closed", "start_equity": 790.0, "start_equity_eff": 790.0, "closed_equity": 394.1845020428, "realized_pnl": -314.60169371933193, "extra_returned": 0.0, "profit_returned": 0.0, "bought": 203, "sold": 87, "days": 67, "success_pct": 91.95, "period_realized": -314.6017, "unrealized": 0.0, "end_equity": 394.1845, "extra_used": 0.0, "net": -395.8155, "net_pct": -50.1032, "max_dd_pct": 57.55}], "recent_sells": {"rows": [{"id": 69, "coin": "WLD", "symbol": "WLDUSDT", "entry_price": 0.4620465456545655, "sold_price": 0.2016, "mark_price": 0.2044, "qty": 909.0, "cost": 420.00031, "proceeds": 183.2544, "realized_pnl": -236.74591, "pnl_pct": -56.368, "sold_reason": "manual cut-loss", "sold_reason_label": "manual cut-loss", "entry_time": "2026-10-26T21:02:34.300176+00:00", "sold_time": "2026-12-09T03:00:11.199405+00:00", "age_days": 43.248}, {"id": 59, "coin": "NEAR", "symbol": "NEARUSDT", "entry_price": 4.715059299191375, "sold_price": 2.844, "mark_price": 2.919, "qty": 74.2, "cost": 349.8574, "proceeds": 211.0248, "realized_pnl": -138.8326, "pnl_pct": -39.6826, "sold_reason": "manual cut-loss", "sold_reason_label": "manual cut-loss", "entry_time": "2026-10-24T14:19:30.839577+00:00", "sold_time": "2026-12-09T03:00:11.005488+00:00", "age_days": 45.528}, {"id": 75, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1267.34, "sold_price": 1277.482909090909, "mark_price": 763.63, "qty": 0.055, "cost": 69.7037, "proceeds": 70.26156, "realized_pnl": 0.55786, "pnl_pct": 0.8003, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-11-05T15:00:43.535405+00:00", "sold_time": "2026-11-05T16:21:48.458381520+00:00", "age_days": 0.056}, {"id": 74, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1299.33, "sold_price": 1312.22, "mark_price": 763.63, "qty": 0.054, "cost": 70.16382, "proceeds": 70.85988, "realized_pnl": 0.69606, "pnl_pct": 0.992, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-11-05T12:38:05.564434+00:00", "sold_time": "2026-11-05T13:56:25.465701107+00:00", "age_days": 0.054}, {"id": 73, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1307.254074074074, "sold_price": 1320.21, "mark_price": 763.63, "qty": 0.054, "cost": 70.59172, "proceeds": 71.29134, "realized_pnl": 0.69962, "pnl_pct": 0.9911, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-11-04T15:46:29.875210+00:00", "sold_time": "2026-11-05T03:30:00.461442546+00:00", "age_days": 0.489}, {"id": 72, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1279.3670909090908, "sold_price": 1304.2085454545454, "mark_price": 763.63, "qty": 0.055, "cost": 70.36519, "proceeds": 71.73147, "realized_pnl": 1.36628, "pnl_pct": 1.9417, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-11-04T12:14:42.699188+00:00", "sold_time": "2026-11-04T14:32:38.513866107+00:00", "age_days": 0.096}, {"id": 71, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1207.5748275862068, "sold_price": 1231.84, "mark_price": 763.63, "qty": 0.058, "cost": 70.03934, "proceeds": 71.44672, "realized_pnl": 1.40738, "pnl_pct": 2.0094, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-11-04T00:22:53.352159+00:00", "sold_time": "2026-11-04T05:27:15.530821500+00:00", "age_days": 0.211}, {"id": 70, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1205.038706896552, "sold_price": 1216.61, "mark_price": 763.63, "qty": 0.11599999999999999, "cost": 139.78449, "proceeds": 141.12676, "realized_pnl": 1.330699, "pnl_pct": 0.952, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-11-02T17:02:14.656780+00:00", "sold_time": "2026-11-03T18:24:39.465098060+00:00", "age_days": 1.057}, {"id": 67, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1251.83, "sold_price": 1264.12, "mark_price": 763.63, "qty": 0.056, "cost": 70.10248, "proceeds": 70.79072, "realized_pnl": 0.68824, "pnl_pct": 0.9818, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-11-02T09:40:01.522002+00:00", "sold_time": "2026-11-02T13:52:04.739477554+00:00", "age_days": 0.175}, {"id": 66, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1251.1412500000001, "sold_price": 1275.0, "mark_price": 763.63, "qty": 0.056, "cost": 70.06391, "proceeds": 71.4, "realized_pnl": 1.33609, "pnl_pct": 1.907, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-31T22:51:19.755427+00:00", "sold_time": "2026-11-02T04:51:32.444882556+00:00", "age_days": 1.25}, {"id": 65, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1214.96, "sold_price": 1226.5929310344825, "mark_price": 763.63, "qty": 0.058, "cost": 70.46768, "proceeds": 71.14239, "realized_pnl": 0.67471, "pnl_pct": 0.9575, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-30T18:35:07.047400+00:00", "sold_time": "2026-10-30T19:59:10.736781048+00:00", "age_days": 0.058}, {"id": 64, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1235.08, "sold_price": 1246.8729824561403, "mark_price": 763.63, "qty": 0.057, "cost": 70.39956, "proceeds": 71.07176, "realized_pnl": 0.6722, "pnl_pct": 0.9548, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-30T13:30:47.125284+00:00", "sold_time": "2026-10-30T15:25:54.674909282+00:00", "age_days": 0.08}, {"id": 63, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1246.4066071428572, "sold_price": 1258.9, "mark_price": 763.63, "qty": 0.056, "cost": 69.79877, "proceeds": 70.4984, "realized_pnl": 0.69963, "pnl_pct": 1.0024, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-30T07:49:51.346249+00:00", "sold_time": "2026-10-30T10:51:08.461530167+00:00", "age_days": 0.126}, {"id": 62, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1257.37, "sold_price": 1269.79, "mark_price": 763.63, "qty": 0.056, "cost": 70.41272, "proceeds": 71.10824, "realized_pnl": 0.6831, "pnl_pct": 0.9701, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-29T22:04:27.728206+00:00", "sold_time": "2026-10-30T04:03:19.510031501+00:00", "age_days": 0.249}, {"id": 61, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1287.6080981595094, "sold_price": 1289.45, "mark_price": 763.63, "qty": 0.163, "cost": 209.88012, "proceeds": 210.18035, "realized_pnl": 0.30023, "pnl_pct": 0.143, "sold_reason": "sell_profit_on_failed_buy", "sold_reason_label": "sell profit", "entry_time": "2026-10-29T19:43:54.834663+00:00", "sold_time": "2026-10-29T21:36:44.768477+00:00", "age_days": 0.078}, {"id": 56, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1273.0, "sold_price": 1297.27, "mark_price": 763.63, "qty": 0.055, "cost": 70.015, "proceeds": 71.34985, "realized_pnl": 1.33485, "pnl_pct": 1.9065, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-29T01:52:18.743505+00:00", "sold_time": "2026-10-29T14:48:53.579599877+00:00", "age_days": 0.539}, {"id": 55, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1287.08, "sold_price": 1299.31, "mark_price": 763.63, "qty": 0.054, "cost": 69.50232, "proceeds": 70.16274, "realized_pnl": 0.66042, "pnl_pct": 0.9502, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-28T12:37:22.726705+00:00", "sold_time": "2026-10-28T20:14:55.436998367+00:00", "age_days": 0.318}, {"id": 54, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1213.67, "sold_price": 1225.93, "mark_price": 763.63, "qty": 0.058, "cost": 70.39286, "proceeds": 71.10394, "realized_pnl": 0.71108, "pnl_pct": 1.0102, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-26T23:06:58.019460+00:00", "sold_time": "2026-10-27T01:23:58.439619151+00:00", "age_days": 0.095}, {"id": 53, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1224.575614035088, "sold_price": 1249.1399999999999, "mark_price": 763.63, "qty": 0.057, "cost": 69.80081, "proceeds": 71.20098, "realized_pnl": 1.40017, "pnl_pct": 2.006, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-26T16:35:45.559003+00:00", "sold_time": "2026-10-26T17:23:30.440789163+00:00", "age_days": 0.033}, {"id": 52, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1182.9100000000003, "sold_price": 1206.57, "mark_price": 763.63, "qty": 0.059, "cost": 69.79169, "proceeds": 71.18763, "realized_pnl": 1.39594, "pnl_pct": 2.0002, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-26T03:44:00.167618+00:00", "sold_time": "2026-10-26T06:09:02.459541637+00:00", "age_days": 0.101}, {"id": 51, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1201.4091379310346, "sold_price": 1213.33, "mark_price": 763.63, "qty": 0.058, "cost": 69.68173, "proceeds": 70.37314, "realized_pnl": 0.69141, "pnl_pct": 0.9922, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-25T21:49:54.562337+00:00", "sold_time": "2026-10-25T22:11:50.443269387+00:00", "age_days": 0.015}, {"id": 50, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1188.3200000000002, "sold_price": 1212.06, "mark_price": 763.63, "qty": 0.059, "cost": 70.11088, "proceeds": 71.51154, "realized_pnl": 1.40066, "pnl_pct": 1.9978, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-25T06:54:49.042009+00:00", "sold_time": "2026-10-25T12:14:30.448049829+00:00", "age_days": 0.222}, {"id": 49, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1207.67, "sold_price": 1219.4110344827589, "mark_price": 763.63, "qty": 0.058, "cost": 70.04486, "proceeds": 70.72584, "realized_pnl": 0.68098, "pnl_pct": 0.9722, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-24T20:10:12.217432+00:00", "sold_time": "2026-10-25T02:13:33.503121869+00:00", "age_days": 0.252}, {"id": 48, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1175.7751666666666, "sold_price": 1187.5, "mark_price": 763.63, "qty": 0.12, "cost": 141.09302, "proceeds": 142.5, "realized_pnl": 1.40698, "pnl_pct": 0.9972, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-24T03:54:28.622297+00:00", "sold_time": "2026-10-24T19:07:51.441948382+00:00", "age_days": 0.634}, {"id": 45, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1239.2808875739645, "sold_price": 1251.44, "mark_price": 763.63, "qty": 0.169, "cost": 209.43847, "proceeds": 211.49336, "realized_pnl": 2.05489, "pnl_pct": 0.9811, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-22T10:24:27.357164+00:00", "sold_time": "2026-10-23T14:03:03.440127516+00:00", "age_days": 1.152}, {"id": 58, "coin": "WLD", "symbol": "WLDUSDT", "entry_price": 0.5468, "sold_price": 0.5520181391712276, "mark_price": 0.2044, "qty": 128.0, "cost": 69.9904, "proceeds": 70.658322, "realized_pnl": 0.6674, "pnl_pct": 0.9536, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-22T20:18:21.552507+00:00", "sold_time": "2026-10-23T01:35:02.546740879+00:00", "age_days": 0.22}, {"id": 57, "coin": "WLD", "symbol": "WLDUSDT", "entry_price": 0.5473489317352789, "sold_price": 0.5528, "mark_price": 0.2044, "qty": 383.79999999999995, "cost": 210.07252, "proceeds": 212.16464, "realized_pnl": 2.08994, "pnl_pct": 0.9949, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-22T08:04:02.972003+00:00", "sold_time": "2026-10-22T18:34:26.309945644+00:00", "age_days": 0.438}, {"id": 40, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1306.8100000000002, "sold_price": 1319.25, "mark_price": 763.63, "qty": 0.053, "cost": 69.26093, "proceeds": 69.92025, "realized_pnl": 0.65932, "pnl_pct": 0.9519, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-21T23:30:08.229983+00:00", "sold_time": "2026-10-22T01:34:20.528084211+00:00", "age_days": 0.086}, {"id": 50, "coin": "NEAR", "symbol": "NEARUSDT", "entry_price": 5.235, "sold_price": 5.286, "mark_price": 2.919, "qty": 13.4, "cost": 70.149, "proceeds": 70.8324, "realized_pnl": 0.6834, "pnl_pct": 0.9742, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-21T23:48:47.046387+00:00", "sold_time": "2026-10-22T01:00:59.144106853+00:00", "age_days": 0.05}, {"id": 49, "coin": "NEAR", "symbol": "NEARUSDT", "entry_price": 5.252, "sold_price": 5.303, "mark_price": 2.919, "qty": 13.3, "cost": 69.8516, "proceeds": 70.5299, "realized_pnl": 0.6783, "pnl_pct": 0.9711, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-21T19:02:12.132675+00:00", "sold_time": "2026-10-21T19:45:02.266439614+00:00", "age_days": 0.03}, {"id": 52, "coin": "WLD", "symbol": "WLDUSDT", "entry_price": 0.5704000000000001, "sold_price": 0.576, "mark_price": 0.2044, "qty": 122.7, "cost": 69.98808, "proceeds": 70.6752, "realized_pnl": 0.68656, "pnl_pct": 0.981, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-21T14:04:33.382186+00:00", "sold_time": "2026-10-21T15:03:22.269575817+00:00", "age_days": 0.041}, {"id": 48, "coin": "NEAR", "symbol": "NEARUSDT", "entry_price": 4.901, "sold_price": 4.949, "mark_price": 2.919, "qty": 14.3, "cost": 70.0843, "proceeds": 70.7707, "realized_pnl": 0.6864, "pnl_pct": 0.9794, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-20T15:13:38.967445+00:00", "sold_time": "2026-10-20T17:55:10.127317114+00:00", "age_days": 0.112}, {"id": 39, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1189.997966101695, "sold_price": 1213.76, "mark_price": 763.63, "qty": 0.059, "cost": 70.20988, "proceeds": 71.61184, "realized_pnl": 1.378198, "pnl_pct": 1.963, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-20T15:14:54.761527+00:00", "sold_time": "2026-10-20T17:35:45.472155099+00:00", "age_days": 0.098}, {"id": 51, "coin": "WLD", "symbol": "WLDUSDT", "entry_price": 0.5612, "sold_price": 0.5667000000000001, "mark_price": 0.2044, "qty": 124.8, "cost": 70.03776, "proceeds": 70.72416, "realized_pnl": 0.6853, "pnl_pct": 0.9785, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-20T15:26:32.481447+00:00", "sold_time": "2026-10-20T16:56:27.359032148+00:00", "age_days": 0.062}, {"id": 47, "coin": "NEAR", "symbol": "NEARUSDT", "entry_price": 4.804402745995423, "sold_price": 4.898, "mark_price": 2.919, "qty": 43.7, "cost": 209.9524, "proceeds": 214.0426, "realized_pnl": 4.0902, "pnl_pct": 1.9482, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-20T00:08:16.334404+00:00", "sold_time": "2026-10-20T14:11:42.476991157+00:00", "age_days": 0.586}, {"id": 38, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1151.14, "sold_price": 1197.9699999999998, "mark_price": 763.63, "qty": 0.061, "cost": 70.21954, "proceeds": 73.07617, "realized_pnl": 2.85663, "pnl_pct": 4.0681, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-19T23:36:46.112421+00:00", "sold_time": "2026-10-20T14:02:16.498299210+00:00", "age_days": 0.601}, {"id": 50, "coin": "WLD", "symbol": "WLDUSDT", "entry_price": 0.5371, "sold_price": 0.5424, "mark_price": 0.2044, "qty": 130.3, "cost": 69.98413, "proceeds": 70.67472, "realized_pnl": 0.69006, "pnl_pct": 0.986, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-20T05:38:57.796337+00:00", "sold_time": "2026-10-20T06:46:05.275547713+00:00", "age_days": 0.047}, {"id": 37, "coin": "ZEC", "symbol": "ZECUSDT", "entry_price": 1142.69, "sold_price": 1153.81, "mark_price": 763.63, "qty": 0.061, "cost": 69.70409, "proceeds": 70.38241, "realized_pnl": 0.67832, "pnl_pct": 0.9731, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-19T10:31:14.055824+00:00", "sold_time": "2026-10-19T22:35:01.864217965+00:00", "age_days": 0.503}, {"id": 49, "coin": "WLD", "symbol": "WLDUSDT", "entry_price": 0.49452511036553043, "sold_price": 0.5043, "mark_price": 0.2044, "qty": 566.3000000000001, "cost": 280.04957, "proceeds": 285.58509, "realized_pnl": 5.529655, "pnl_pct": 1.9745, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-17T21:05:01.454603+00:00", "sold_time": "2026-10-19T08:07:21.162767646+00:00", "age_days": 1.46}, {"id": 42, "coin": "NEAR", "symbol": "NEARUSDT", "entry_price": 4.82606529209622, "sold_price": 5.02, "mark_price": 2.919, "qty": 29.1, "cost": 140.4385, "proceeds": 146.082, "realized_pnl": 5.624107, "pnl_pct": 4.0047, "sold_reason": "natural/trail-sl", "sold_reason_label": "natural/trail-sl", "entry_time": "2026-10-18T12:56:43.396057+00:00", "sold_time": "2026-10-19T00:55:24.136059556+00:00", "age_days": 0.499}], "totals": {"count": 40, "wins": 38, "losses": 2, "win_rate": 95.0, "total_pnl": -325.045241}}}}, "generated_at": "2026-12-11 06:00 WIB"};</script>
+<script>
+let chart = null;
+let chart2 = null;
+let deltas = [];
+let state = { range: "3d", coin: "total", overlay: "equity", account: "", buyCoin: "BTC", period: "" };
+let profitOpen = false;
+let fsByIndex = {};
+const SNAP = window.__SNAPSHOT__ || null;
+const RANGE_SUB = {today:"today", "3d":"last 3 days", "1m":"last 30 days", "month":"this month (calendar)", "all":"all time"};
+
+const pctEl = document.getElementById("pct");
+const usdEl = document.getElementById("usd");
+const cntEl = document.getElementById("count");
+const legendEl = document.getElementById("legend");
+const subEl = document.getElementById("subtext");
+
+function fmtUsd(v) {
+  const sign = v < 0 ? "-" : "+";
+  return sign + "$" + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+// Chart Y-axis tick formatter: rounds away JS float artifacts (Chart.js auto
+// ticks over a tiny range produce e.g. 400.30000000000007). Magnitude-aware so
+// cheap-coin price axes (XLM ~0.4) keep enough decimals. Trailing zeros dropped.
+function fmtAxisUsd(v) {
+  if (v == null || !isFinite(v)) return "";
+  const a = Math.abs(v);
+  let dec = a >= 1000 ? 0 : (a >= 1 ? 2 : (a >= 0.01 ? 4 : 6));
+  return "$" + Number(v.toFixed(dec)).toLocaleString("en-US", {minimumFractionDigits:0, maximumFractionDigits:dec});
+}
+function fmtPct(v) { return (v >= 0 ? "+" : "") + v.toFixed(2) + "%"; }
+
+// Per-account snapshot resolution: SNAP.per_account[state.account].
+function perSnap() {
+  if (!SNAP || !SNAP.per_account) return {};
+  return SNAP.per_account[state.account] || {};
+}
+
+async function fetchJson(url) {
+  if (SNAP) {
+    if (url === "/api/accounts") return { accounts: SNAP.accounts || [], exchanges: SNAP.exchanges || {} };
+    const per = perSnap();
+    if (url === "/api/coins") return { coins: per.coins || [], buy_coins: per.buy_coins || [] };
+    if (url.indexOf("/api/buys") === 0) {
+      const params = new URLSearchParams(url.split("?")[1] || "");
+      const coin = params.get("coin") || "BTC";
+      const range = params.get("range") || "3d";
+      return (per.buys && per.buys[coin] && per.buys[coin][range]) || {
+        coin: coin, range: range, points: [], sells: [], count: 0, first: null, last: null
+      };
+    }
+    if (url === "/api/stats") return per.stats || {success_rate:{pct:0,profitable:0,total_sold:0}};
+    if (url.indexOf("/api/equity") === 0) {
+      const params = new URLSearchParams(url.split("?")[1] || "");
+      const range = params.get("range") || "3d";
+      const coin = params.get("coin") || "total";
+      const byCoin = (per.equity && per.equity[coin]) || (per.equity && per.equity["total"]) || {};
+      return byCoin[range] || byCoin["3d"] || {
+        coin: coin, range: range, points: [], first: null, last: null,
+        change_pct: 0, change_usd: 0, direction: "flat", count: 0
+      };
+    }
+    if (url.indexOf("/api/profit") === 0) {
+      const params = new URLSearchParams(url.split("?")[1] || "");
+      const range = params.get("range") || "3d";
+      return (per.profit && per.profit[range]) || {
+        range: range, label: range, rankings: [],
+        totals: {realized: 0, unrealized: 0, realized_pct: 0, unrealized_pct: 0, total_pct: 0, bot_count: 0}
+      };
+    }
+    if (url.indexOf("/api/blocks") === 0) {
+      return (per.blocks) || {bots: [], totals: {bot_count:0, active_blocks:0, active_spent:0, active_value:0, unrealized_total:0, realized_total:0}};
+    }
+    if (url.indexOf("/api/recent_sells") === 0) {
+      return per.recent_sells || {rows: [], totals: {count:0, wins:0, losses:0, win_rate:null, total_pnl:0}};
+    }
+    if (url === "/api/periods") {
+      return { periods: per.periods || [], current: {} };
+    }
+    if (url.indexOf("/api/period_snapshots") === 0) {
+      return { snapshots: [] };
+    }
+    return {};
+  }
+  const sep = url.indexOf("?") >= 0 ? "&" : "?";
+  const r = await fetch(url + sep + "account=" + encodeURIComponent(state.account || ""));
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+async function resolveAccount() {
+  // Single-account dashboard: resolve the account from the baked snapshot or
+  // (live mode) the first discovered account, and set the page title to
+  // "Account <NAME> (<EXCHANGE>)".
+  let account = "";
+  let exchange = "";
+  try {
+    if (SNAP) {
+      account = SNAP.account || (SNAP.accounts || [])[0] || "";
+      exchange = (SNAP.exchanges || {})[account] || "";
+    } else {
+      const d = await fetchJson("/api/accounts");
+      const accounts = d.accounts || [];
+      account = accounts[0] || "";
+      exchange = (d.exchanges || {})[account] || "";
+    }
+  } catch (e) { console.warn("account", e); }
+  state.account = account;
+  const titleEl = document.getElementById("titleEl");
+  if (titleEl) {
+    if (account) {
+      titleEl.textContent = "Account " + account + (exchange ? " (" + exchange + ")" : "");
+    } else {
+      titleEl.textContent = "Ambarawa Capital Dashboard";
+    }
+  }
+}
+
+async function loadCoins() {
+  try {
+    const d = await fetchJson("/api/coins");
+    const sel = document.getElementById("coinSel");
+    const cur = state.coin;
+    sel.innerHTML = '<option value="total">Total Equity</option>';
+    (d.coins || []).forEach(a => {
+      const o = document.createElement("option");
+      o.value = a; o.textContent = a;
+      sel.appendChild(o);
+    });
+    if (cur === "total" || (d.coins || []).indexOf(cur) === -1) {
+      sel.value = "total"; state.coin = "total";
+    } else {
+      sel.value = cur;
+    }
+  } catch (e) { console.warn("coins", e); }
+}
+
+function setProfitCard(prefix, data) {
+  const pctEl = document.getElementById(prefix + "Pct");
+  const subEl = document.getElementById(prefix + "Sub");
+  const ecEl = document.getElementById(prefix + "Ec");
+  const ecVal = Number(data.ec) || 0;
+  if (ecEl) {
+    if (ecVal > 0) { ecEl.textContent = "ec: " + fmtUsd(ecVal); ecEl.style.display = ""; }
+    else { ecEl.textContent = "—"; ecEl.style.display = "none"; }
+  }
+  if (data.from == null || data.to == null) {
+    pctEl.textContent = "—";
+    pctEl.className = "stat-big flat";
+    subEl.textContent = "no data";
+    return;
+  }
+  pctEl.textContent = fmtPct(data.pct);
+  const dir = data.pct > 0 ? "up" : (data.pct < 0 ? "down" : "flat");
+  pctEl.className = "stat-big " + dir;
+  subEl.textContent = fmtUsd(data.usd);
+}
+
+// All-Time P&L card (stats-row under the overlay tabs). Realtime: driven by the
+// LIVE equity of the relay WebSocket frame, on the same injection-consistent
+// basis as the swipe / close-on-profit / ECR gates:
+//     eq  = liveEquity − extra_capital
+//     usd = eq − total_capital
+//     pct = usd / total_capital × 100
+// `total_capital` (from) and `extra_capital` (ec) come from /api/stats
+// (window.__atBase / window.__atEc) — static intraday. No REST, no DB: this is
+// pure arithmetic on a frame the page already receives.
+//
+// `fallbackTo` (snapshot mode, before the first WS frame) lets the baked
+// /api/stats payload render the card instead of leaving it blank.
+function renderAllTimeCard(liveEquity, fallbackTo) {
+  const pctEl = document.getElementById("atPct");
+  const subEl = document.getElementById("atSub");
+  const ecEl = document.getElementById("atEc");
+  const liveEl = document.getElementById("atLive");
+  if (!pctEl || !subEl) return;
+  const base = Number(window.__atBase) || 0;
+  const ec = Number(window.__atEc) || 0;
+  if (ecEl) {
+    if (ec > 0) { ecEl.textContent = "ec: " + fmtUsd(ec); ecEl.style.display = ""; }
+    else { ecEl.textContent = "—"; ecEl.style.display = "none"; }
+  }
+  // A funded account should never report equity <= 0 — that signals a relay
+  // read failure (stale/rotated API key → -2015 → empty balances). Render
+  // nothing rather than a bogus ~-100%.
+  if (liveEquity != null && (typeof liveEquity !== "number" || !isFinite(liveEquity) || liveEquity <= 0)) {
+    if (liveEl) liveEl.style.display = "none";
+    pctEl.textContent = "—"; pctEl.className = "stat-big flat";
+    subEl.textContent = "live equity unavailable";
+    return;
+  }
+  if (liveEl) liveEl.style.display = "none";
+  // No open period / no capital → nothing sensible to show (avoid -100%).
+  // Checked before the live marker so the "● realtime" hint only appears on a
+  // card that actually carries a number.
+  if (!(base > 0)) {
+    pctEl.textContent = "—"; pctEl.className = "stat-big flat";
+    subEl.textContent = "no open period";
+    return;
+  }
+  const isLive = liveEquity != null;
+  if (!isLive) {
+    // No live equity yet: fall back to the baked "to" from /api/stats.
+    if (fallbackTo == null) {
+      pctEl.textContent = "—"; pctEl.className = "stat-big flat";
+      subEl.textContent = "no data";
+      return;
+    }
+    liveEquity = Number(fallbackTo);
+  }
+  if (liveEl && isLive) liveEl.style.display = "";
+  const eq = liveEquity - ec;
+  const usd = eq - base;
+  const pct = usd / base * 100;
+  pctEl.textContent = fmtPct(pct);
+  pctEl.className = "stat-big " + (pct > 0 ? "up" : (pct < 0 ? "down" : "flat"));
+  subEl.textContent = fmtUsd(usd) + " · dari " + rtMoney(base);
+}
+
+// Display-only realtime adjustment for the window cards (3 Days / MTD / YTD /
+// All-Time). Each card's `from` is a fixed capital base; its `to` is simply the
+// current account equity — so we recompute `to = liveEquity`,
+// `usd = to − from`, `pct = usd / from` from the live relay frame. No data is
+// written anywhere — this only re-renders DOM text.
+//
+// This replaced the earlier "baked + (liveToday − bakedToday)" delta, which
+// frozen the All-Time card at a stale value whenever the baked snapshot predated
+// the UTC-midnight rollover (its `today.from` baseline no longer matched the
+// relay's, so the guard skipped the update — observed: +0.56% shown as -0.06%).
+function applyLiveEquityToWindowCards(liveEquity, ec) {
+  const snap = window.__statsSnap;
+  if (!snap) return;
+  if (liveEquity == null || typeof liveEquity !== "number" || liveEquity <= 0) return;
+  const eq = liveEquity - (ec || 0);
+  const map = { all: "all_time" };
+  Object.keys(map).forEach(function (prefix) {
+    const c = snap[map[prefix]];
+    if (!c || c.from == null || c.from <= 0) return;
+    const newUsd = eq - c.from;
+    const newPct = newUsd / c.from * 100;
+    setProfitCard(prefix, { pct: newPct, usd: newUsd, from: c.from, to: eq, ec: c.ec });
+    if (prefix === "all") {
+      const ag = window.__allGrossPct;
+      const subEl = document.getElementById("allSub");
+      if (subEl && ag != null) {
+        subEl.textContent = fmtUsd(newUsd) + " · without fee: " + fmtPct(ag);
+      }
+    }
+  });
+}
+
+async function fetchStats() {
+  try {
+    const d = await fetchJson("/api/stats");
+    // Snapshot baseline for the realtime window-card adjustment: keep the baked
+    // stats + the All-Time "without fee" % so applyLiveEquityToWindowCards can adjust.
+    window.__statsSnap = d;
+    window.__allGrossPct = (d.all_time_gross || {}).pct;
+    // All-Time P&L card (the one under the equity/usdt/usage/usdc overlay tabs):
+    // base = the account's total_capital, ec = extra_capital. Both are static
+    // intraday, so they are read once here and the card is then driven by the
+    // LIVE equity from the relay WebSocket (renderAllTimeCard).
+    window.__atBase = (d.all_time && Number(d.all_time.from)) || 0;
+    window.__atEc = (d.all_time && Number(d.all_time.ec)) || 0;
+    const sr = d.success_rate;
+    const srPct = sr.total_sold > 0 ? sr.pct.toFixed(1) + "%" : "—";
+    const srEl = document.getElementById("srPct");
+    srEl.textContent = srPct;
+    srEl.className = "stat-big " + (sr.pct >= 50 ? "up" : "down");
+    document.getElementById("srSub").textContent =
+      sr.total_sold > 0 ? sr.profitable + "/" + sr.total_sold + " blocks profitable" : "no sold blocks";
+    // All-Time P&L card: snapshot render first (it is overwritten by every
+    // relay frame via renderAllTimeCard once the WebSocket is live).
+    renderAllTimeCard(d.all_time && d.all_time.to != null ? d.all_time.to : null, true);
+    setProfitCard("all", d.all_time);
+    // All-Time card: the big % is equity-based (net, with fee). Annotate the
+    // sub with the gross blocks-based % (without fee) for comparison.
+    const ag = d.all_time_gross || {pct: 0, usd: 0};
+    if (d.all_time && d.all_time.to != null) {
+      document.getElementById("allSub").textContent =
+        fmtUsd(d.all_time.usd) + " · without fee: " + fmtPct(ag.pct);
+    }
+
+    // Oldest active block — shown as a sub-line on the Block Success Rate card.
+    const ob = d.oldest_block;
+    const srOldest = document.getElementById("srOldest");
+    if (ob.bot_name == null) {
+      srOldest.textContent = "oldest: none";
+    } else {
+      const label = ob.status === "expired" ? "EXPIRED"
+        : ob.status === "expiring_soon" ? "Expiring soon"
+        : ob.status === "never_expires" ? "Never expires" : "Active";
+      srOldest.textContent = "Oldest: " + ob.bot_name + " #" + ob.block_id
+        + " · " + fmtAge(ob.age_days) + " · " + label;
+    }
+
+    const ath = d.ath;
+    const athLabel = document.getElementById("athLabel");
+    const athVal = document.getElementById("athVal");
+    const athSub = document.getElementById("athSub");
+    // fresh = ATH tercapai < 1 jam yang lalu
+    const athRecent = ath.value != null && ath.age_days != null && ath.age_days < 1 / 24;
+    if (athLabel) {
+      const athScope = ath.period_no != null
+        ? " (Periode " + ath.period_no + ")"
+        : " (" + ath.lookback_days + "d)";
+      athLabel.textContent = (athRecent ? "🔥 " : "") + "ATH Equity" + athScope;
+    }
+    const athEcEl = document.getElementById("athEc");
+    if (ath.value == null) {
+      athVal.textContent = "—";
+      athVal.className = "stat-big flat";
+      athSub.textContent = "no data";
+      if (athEcEl) athEcEl.style.display = "none";
+    } else {
+      athVal.textContent = fmtUsd(ath.value);
+      athVal.className = "stat-big " + (athRecent ? "warn" : "flat");
+      const ageTxt = ath.age_days != null ? " · " + fmtAgeAgo(ath.age_days) : "";
+      athSub.textContent = "at " + fmtTimeLabel(ath.ts) + ageTxt;
+      if (athEcEl) {
+        const ecv = Number(ath.ec) || 0;
+        if (ecv > 0) { athEcEl.textContent = "ec: " + fmtUsd(ecv); athEcEl.style.display = ""; }
+        else { athEcEl.textContent = "—"; athEcEl.style.display = "none"; }
+      }
+    }
+
+    // Max Drawdown card — largest peak-to-trough equity decline (%) of the
+    // account's current open period (raw capital_hourly series).
+    const mdd = d.max_drawdown || {};
+    const maxddLabel = document.getElementById("maxddLabel");
+    const maxddVal = document.getElementById("maxddVal");
+    const maxddSub = document.getElementById("maxddSub");
+    if (maxddLabel) {
+      maxddLabel.textContent = "📉 Max Drawdown"
+        + (mdd.period_no != null ? " (Periode " + mdd.period_no + ")" : "");
+    }
+    if (mdd.pct == null) {
+      maxddVal.textContent = "—";
+      maxddVal.className = "stat-big down";
+      maxddSub.textContent = "no data";
+    } else if (mdd.pct === 0) {
+      maxddVal.textContent = "0.00%";
+      maxddVal.className = "stat-big flat";
+      maxddSub.textContent = "belum ada drawdown";
+    } else {
+      maxddVal.textContent = "-" + mdd.pct.toFixed(2) + "%";
+      maxddVal.className = "stat-big down";
+      maxddSub.textContent = "peak " + fmtUsd(mdd.peak) + " → " + fmtUsd(mdd.trough)
+        + " · " + fmtTimeLabel(mdd.trough_ts);
+    }
+
+    // First Buy Balance card — account equity recorded by the dispatcher when
+    // the account went from fully flat to its first buy of a new cycle.
+    const fbb = d.first_buy_balance || {value: null, ts: null};
+    const fbbVal = document.getElementById("fbbVal");
+    const fbbSub = document.getElementById("fbbSub");
+    if (fbbVal) {
+      if (fbb.value == null) {
+        fbbVal.textContent = "—";
+        fbbVal.className = "stat-big flat";
+        fbbSub.textContent = "belum ada cycle baru";
+      } else {
+        fbbVal.textContent = fmtUsd(fbb.value);
+        fbbVal.className = "stat-big flat";
+        fbbSub.textContent = "saat beli pertama · modal (excl. extra capital) · " + fmtTimeLabel(fbb.ts);
+      }
+    }
+
+    const usdt = d.usdt_total || {value: null, ts: null};
+    const usdtVal = document.getElementById("usdtVal");
+    const usdtSub = document.getElementById("usdtSub");
+    if (usdt.value == null) {
+      usdtVal.textContent = "—";
+      usdtVal.className = "stat-big flat";
+      usdtSub.textContent = "no data";
+    } else {
+      usdtVal.textContent = fmtUsd(usdt.value);
+      usdtVal.className = "stat-big up";   // USDT balance → green
+      usdtSub.textContent = "hourly snapshot · " + fmtTimeLabel(usdt.ts);
+    }
+
+    // Total capital (green) + extra capital (yellow) from accounts.yaml.
+    const tc = d.total_capital_card || {value: 0};
+    const capVal = document.getElementById("capVal");
+    const capSub = document.getElementById("capSub");
+    if (tc.value > 0) {
+      capVal.textContent = fmtUsd(tc.value);
+      capVal.className = "stat-big up";   // total capital → green
+      capSub.textContent = "accounts.yaml";
+    } else {
+      capVal.textContent = "—";
+      capVal.className = "stat-big flat";
+      capSub.textContent = "no single account";
+    }
+    // Block size (accounts.yaml ambarawa_block_size_usdc).
+    const bs = d.block_size_card || {value: 0};
+    const bsVal = document.getElementById("bsVal");
+    const bsSub = document.getElementById("bsSub");
+    if (bs.value > 0) {
+      bsVal.textContent = fmtUsd(bs.value);
+      bsVal.className = "stat-big flat";
+      bsSub.textContent = "per block · accounts.yaml";
+    } else {
+      bsVal.textContent = "—";
+      bsVal.className = "stat-big flat";
+      bsSub.textContent = "not set";
+    }
+    const ec = d.extra_capital_card || {value: 0};
+    const extraVal = document.getElementById("extraVal");
+    const extraSub = document.getElementById("extraSub");
+    if (ec.value > 0) {
+      extraVal.textContent = fmtUsd(ec.value);
+      extraVal.className = "stat-big warn";   // extra capital → yellow
+      extraSub.textContent = "accounts.yaml";
+    } else {
+      extraVal.textContent = "—";
+      extraVal.className = "stat-big flat";
+      extraSub.textContent = "0 / not set";
+    }
+    // Funding USD1 card (live funding-wallet balance, read at generation).
+    const fc = d.funding_card || {value: null, ts: null};
+    const fundVal = document.getElementById("fundVal");
+    const fundSub = document.getElementById("fundSub");
+    const fundPctVal = document.getElementById("fundPctVal");
+    const fundPctSub = document.getElementById("fundPctSub");
+    if (fc.value != null) {
+      fundVal.textContent = fmtUsd(fc.value);
+      fundVal.className = "stat-big up";
+      const fts = fc.ts ? String(fc.ts).slice(0, 16).replace("T", " ") + " UTC" : "—";
+      fundSub.textContent = "live · " + fts;
+    } else {
+      fundVal.textContent = "—";
+      fundVal.className = "stat-big up";
+      fundSub.textContent = "funding wallet unavailable";
+    }
+    // Funding USD1 as a percentage of total_capital (accounts.yaml).
+    if (fc.value != null && tc.value > 0) {
+      const pct = (fc.value / tc.value) * 100;
+      fundPctVal.textContent = pct.toFixed(2) + "%";
+      fundPctVal.className = "stat-big up";
+      fundPctSub.textContent = "of total capital (" + fmtUsd(tc.value) + ")";
+    } else {
+      fundPctVal.textContent = "—";
+      fundPctVal.className = "stat-big up";
+      fundPctSub.textContent = "needs funding + total capital";
+    }
+    // Expose funding value + its % (same as the Funding USD1 card) for the
+    // "Realized profit Periode N (funding USD1)" sub-row in the Periode P&L list.
+    window.__fundingValue = fc.value;
+    window.__fundingPct = (fc.value != null && tc.value > 0) ? (fc.value / tc.value * 100) : null;
+
+    const usage = d.total_usage || {value: null, ts: null};
+    const usageVal = document.getElementById("usageVal");
+    const usageSub = document.getElementById("usageSub");
+    if (usage.value == null) {
+      usageVal.textContent = "—";
+      usageVal.className = "stat-big flat";
+      usageSub.textContent = "no data";
+    } else {
+      usageVal.textContent = fmtUsd(usage.value);
+      usageVal.className = "stat-big warn";   // equity − USDT → yellow
+      usageSub.textContent = "hourly snapshot · " + fmtTimeLabel(usage.ts);
+    }
+  } catch (e) { console.warn("stats", e); }
+}
+
+// Total force-sell (fund_sell) P&L over the selected range, shown red on the
+// Force Sell card. Updates when the range selector changes.
+async function updateForceSell() {
+  const el = document.getElementById("fsVal");
+  const sub = document.getElementById("fsSub");
+  if (!el || !sub) return;
+  try {
+    const d = await fetchJson("/api/equity?coin=total&range=" + state.range);
+    const fs = d.force_sells || [];
+    const total = d.force_sell_total || 0;
+    if (!fs.length) {
+      el.textContent = "—";
+      el.className = "stat-big flat";
+      sub.textContent = "no force sells";
+      return;
+    }
+    el.textContent = fmtUsd(total);
+    el.className = "stat-big down";   // red — forced sells are losses
+    sub.textContent = fs.length + " force sell(s) · " + (RANGE_SUB[state.range] || state.range);
+  } catch (e) { el.textContent = "—"; }
+}
+
+// Buy-history chart (usdc tab): per-coin buy price ladder with markers colored
+// by the block's final outcome. X = entry time, Y = entry price. Green =
+// profitable, red = force sell (fund_sell), blue = active, gray = other loss.
+const BUY_STATUS_COLOR = { active: "#f59e0b", profit: "#16a34a", force_sell: "#dc2626", loss: "#94a3b8", combined: "#64748b" };
+const BUY_STATUS_LABEL = { active: "ACTIVE", profit: "PROFIT", force_sell: "FORCE SELL", loss: "LOSS", combined: "COMBINED" };
+
+async function renderBuys() {
+  const d = await fetchJson("/api/buys?coin=" + encodeURIComponent(state.buyCoin) + "&range=" + state.range);
+  const pts = d.points || [];
+  const sells = d.sells || [];
+  const chg = (pts.length >= 2) ? (pts[pts.length - 1].price - pts[0].price) : 0;
+  const dir = chg > 0 ? "up" : (chg < 0 ? "down" : "flat");
+  pctEl.textContent = pts.length && pts[0].price ? fmtPct(chg / pts[0].price * 100) : "—";
+  pctEl.className = "big " + dir;
+  usdEl.textContent = pts.length ? fmtUsd(chg) : "—";
+  usdEl.className = "usd " + dir;
+  cntEl.textContent = (pts.length || sells.length)
+    ? (pts.length + " buys · " + sells.length + " sells · $" + (d.last != null ? d.last.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) : "—"))
+    : "no buys";
+  subEl.textContent = d.coin + " buy/sell price (entry/sold) · " + (RANGE_SUB[d.range] || d.range);
+  legendEl.textContent = (pts.length || sells.length)
+    ? ("First buy $" + (d.first != null ? d.first.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) : "—")
+       + "  →  Last buy $" + (d.last != null ? d.last.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) : "—"))
+    : "No activity in this range.";
+
+  if (chart) { chart.destroy(); chart = null; }
+  const ctx = document.getElementById("chart").getContext("2d");
+  if (!pts.length && !sells.length) return;
+
+  // Combined timeline: unique entry + sold timestamps, sorted.
+  const times = {};
+  pts.forEach(p => { times[p.ts] = p.label; });
+  sells.forEach(s => { times[s.ts] = s.label; });
+  const tsList = Object.keys(times).sort();
+  const labels = tsList.map(t => times[t]);
+  const tsIdx = {};
+  tsList.forEach((t, i) => { tsIdx[t] = i; });
+
+  const buyData = new Array(labels.length).fill(null);
+  const buyStatus = new Array(labels.length).fill(null);
+  const buyId = new Array(labels.length).fill(null);
+  pts.forEach(p => { const i = tsIdx[p.ts]; if (i != null) { buyData[i] = p.price; buyStatus[i] = p.status; buyId[i] = p.block_id; } });
+
+  const sellData = new Array(labels.length).fill(null);
+  const sellStatus = new Array(labels.length).fill(null);
+  const sellId = new Array(labels.length).fill(null);
+  sells.forEach(s => { const i = tsIdx[s.ts]; if (i != null) { sellData[i] = s.price; sellStatus[i] = s.status; sellId[i] = s.block_id; } });
+
+  const datasets = [{
+    label: "Buy",
+    data: buyData,
+    borderColor: "#94a3b8",
+    backgroundColor: "#94a3b822",
+    fill: false,
+    tension: 0.2,
+    pointRadius: 6,
+    pointHoverRadius: 9,
+    pointBorderWidth: 2,
+    pointStyle: "rectRot",
+    pointBorderColor: buyStatus.map(s => BUY_STATUS_COLOR[s] || "#94a3b8"),
+    pointBackgroundColor: buyStatus.map(s => BUY_STATUS_COLOR[s] || "#94a3b8"),
+    borderWidth: 1.5,
+    spanGaps: true,
+  }, {
+    label: "Sell",
+    data: sellData,
+    showLine: false,
+    pointRadius: 4,
+    pointHoverRadius: 7,
+    pointBorderWidth: 1,
+    pointStyle: "circle",
+    pointBorderColor: sellStatus.map(s => BUY_STATUS_COLOR[s] || "#94a3b8"),
+    pointBackgroundColor: sellStatus.map(s => BUY_STATUS_COLOR[s] || "#94a3b8"),
+    borderWidth: 0,
+    spanGaps: true,
+  }];
+  // Connector: dashed thin line from a block's buy point to its sell point
+  // (only when both endpoints fall inside the range).
+  pts.forEach(p => {
+    if (!p.sold) return;
+    const s = sells.find(x => x.block_id === p.block_id);
+    if (!s) return;
+    const bi = tsIdx[p.ts], si = tsIdx[s.ts];
+    if (bi == null || si == null || bi === si) return;
+    const conn = new Array(labels.length).fill(null);
+    conn[bi] = p.price;
+    conn[si] = s.price;
+    datasets.push({
+      data: conn,
+      showLine: true,
+      spanGaps: true,
+      borderColor: "#475569",
+      borderDash: [4, 3],
+      borderWidth: 1,
+      pointRadius: 0,
+      fill: false,
+      tension: 0,
+    });
+  });
+
+  chart = new Chart(ctx, {
+    type: "line",
+    data: { labels: labels, datasets: datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          labels: {
+            color: "#94a3b8",
+            boxWidth: 12,
+            font: { size: 0.78 * 16 },
+            generateLabels: function() {
+              return [
+                { text: "Buy", fillStyle: "#94a3b8", strokeStyle: "#94a3b8", pointStyle: "rectRot" },
+                { text: "Sell", fillStyle: "#94a3b8", strokeStyle: "#94a3b8", pointStyle: "circle" },
+              ];
+            }
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              const i = ctx.dataIndex;
+              if (ctx.datasetIndex === 0 && buyId[i] != null) {
+                const st = BUY_STATUS_LABEL[buyStatus[i]] || buyStatus[i];
+                return "Buy #" + buyId[i] + " @" + buyData[i].toLocaleString(undefined,{maximumFractionDigits:2}) + " (" + st + ")";
+              }
+              if (ctx.datasetIndex === 1 && sellId[i] != null) {
+                const st = BUY_STATUS_LABEL[sellStatus[i]] || sellStatus[i];
+                return "Sell #" + sellId[i] + " @" + sellData[i].toLocaleString(undefined,{maximumFractionDigits:2}) + " (" + st + ")";
+              }
+              return "";
+            }
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { maxTicksLimit: 12, color: "#94a3b8" }, grid: { color: "#1e293b" } },
+        y: { ticks: { color: "#94a3b8", callback: v => fmtAxisUsd(v) }, grid: { color: "#334155" } }
+      }
+    }
+  });
+}
+
+async function loadBuyCoins() {
+  const sel = document.getElementById("buyCoinSel");
+  if (!sel) return;
+  try {
+    const d = await fetchJson("/api/coins");
+    const list = d.buy_coins || [];
+    if (!list.length) {
+      sel.innerHTML = '<option value="BTC">BTC</option>';
+      state.buyCoin = "BTC";
+      return;
+    }
+    sel.innerHTML = "";
+    list.forEach(c => {
+      const o = document.createElement("option");
+      o.value = c; o.textContent = c;
+      sel.appendChild(o);
+    });
+    state.buyCoin = (list.indexOf("BTC") !== -1) ? "BTC" : list[0];
+    sel.value = state.buyCoin;
+  } catch (e) { console.warn("buycoins", e); }
+}
+
+function resetCharts() {
+  if (chart) { chart.destroy(); chart = null; }
+  if (chart2) { chart2.destroy(); chart2 = null; }
+  const b2 = document.getElementById("chartbox2");
+  if (b2) b2.style.display = "none";
+  const b1 = document.getElementById("chartbox");
+  if (b1) b1.style.height = "";
+}
+
+// Total usage tab: two separate charts stacked vertically — USDT on top
+// (green), Total usage below (yellow). Each has its own Y axis.
+function renderWcSplit(d) {
+  const labels = d.points.map(p => p.label);
+  const mkChart = (canvasId, label, data, color) => new Chart(document.getElementById(canvasId).getContext("2d"), {
+    type: "line",
+    data: {
+      labels: labels,
+      datasets: [{
+        label: label,
+        data: data,
+        borderColor: color,
+        backgroundColor: color,
+        fill: true,
+        tension: 0.25,
+        pointRadius: 2,
+        pointHoverRadius: 4,
+        borderWidth: 2,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: true, labels: { color: "#94a3b8", boxWidth: 12, font: { size: 0.78 * 16 } } },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              const v = ctx.parsed.y;
+              return (ctx.dataset.label || "") + ": $" + (v != null ? v.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2}) : "—");
+            }
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { maxTicksLimit: 10, color: "#94a3b8" }, grid: { color: "#1e293b" } },
+        y: { ticks: { color: "#94a3b8", callback: v => fmtAxisUsd(v) }, grid: { color: "#334155" } }
+      }
+    }
+  });
+  chart = mkChart("chart", "USDT", d.points.map(p => (p.usdt || 0)), "#16a34a");
+  chart2 = mkChart("chart2", "Total usage", d.points.map(p => ((p.value != null ? p.value : 0) - (p.usdt || 0))), "#f59e0b");
+}
+
+async function render() {
+  resetCharts();
+  if (state.overlay === "usdc") { return renderBuys(); }
+  const d = await fetchJson("/api/equity?range=" + state.range + "&coin=" + encodeURIComponent(state.coin));
+  // Total usage tab = two separate charts (USDT top, usage bottom) on Total.
+  const split = state.overlay === "wc" && d.coin === "total";
+  deltas = d.points.map(p => p.delta_pct);
+  const color = d.direction === "up" ? "#16a34a" : (d.direction === "down" ? "#dc2626" : "#6b7280");
+  pctEl.textContent = d.count > 0 ? fmtPct(d.change_pct) : "—";
+  pctEl.className = "big " + d.direction;
+  usdEl.textContent = d.count > 0 ? fmtUsd(d.change_usd) : "—";
+  usdEl.className = "usd " + d.direction;
+  cntEl.textContent = d.count > 0 ? (d.count + " pts · $" + (d.last != null ? d.last.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) : "—")) : "no data";
+  const coinLabel = d.coin === "total" ? "Total equity" : d.coin + " value";
+  subEl.textContent = (split
+      ? "USDT (top) · Total usage (bottom) per hour (USDT)"
+      : coinLabel + " per hour (USDT)") + " · " + (RANGE_SUB[d.range] || d.range);
+  legendEl.textContent = d.count > 0
+    ? ("First $" + (d.first != null ? d.first.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) : "—")
+       + "  →  Last $" + (d.last != null ? d.last.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) : "—"))
+    : "No data yet. Wait for the first hourly snapshot.";
+
+  if (d.count === 0) return;
+  if (split) {
+    const b1 = document.getElementById("chartbox");
+    const b2 = document.getElementById("chartbox2");
+    if (b1) b1.style.height = "210px";
+    if (b2) b2.style.display = "";
+    renderWcSplit(d);
+    return;
+  }
+  const ctx = document.getElementById("chart").getContext("2d");
+  let datasets = [{
+    label: "Equity",
+    data: d.points.map(p => p.value),
+    borderColor: color,
+    backgroundColor: color + "22",
+    fill: true,
+    tension: 0.25,
+    pointRadius: 2,
+    pointHoverRadius: 4,
+    borderWidth: 2,
+  }];
+  // USDT overlay (cash_usdt) — only on Total Equity view AND when the usdt
+  // sub-tab is active. cash is account-wide, not meaningful per-coin.
+  if (state.overlay === "usdt" && d.coin === "total") {
+    datasets.push({
+      label: "Available USDT",
+      data: d.points.map(p => p.cash),
+      borderColor: "#f59e0b",
+      backgroundColor: "#f59e0b",
+      fill: false,
+      tension: 0.25,
+      borderDash: [6, 4],
+      pointRadius: 1,
+      pointHoverRadius: 4,
+      borderWidth: 2,
+      spanGaps: true,
+    });
+    // Force-sell (fund_sell) markers — red diamond at the nearest snapshot.
+    fsByIndex = {};
+    if (d.force_sells && d.force_sells.length) {
+      d.force_sells.forEach(fs => {
+        if (fs.index != null && fs.index >= 0 && fs.index < d.points.length) fsByIndex[fs.index] = fs;
+      });
+      const markerData = new Array(d.points.length).fill(null);
+      d.force_sells.forEach(fs => {
+        if (fs.index != null && fs.index >= 0 && fs.index < d.points.length) {
+          markerData[fs.index] = (d.points[fs.index].cash != null ? d.points[fs.index].cash : 0);
+        }
+      });
+      datasets.push({
+        label: "Force Sell",
+        data: markerData,
+        borderColor: "#dc2626",
+        backgroundColor: "#dc2626",
+        pointRadius: 6,
+        pointHoverRadius: 9,
+        pointStyle: "rectRot",
+        showLine: false,
+        order: 1,
+      });
+    }
+  } else {
+    fsByIndex = {};
+  }
+  chart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: d.points.map(p => p.label),
+      datasets: datasets
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: datasets.length > 1, labels: { color: "#94a3b8", boxWidth: 12, font: { size: 0.78 * 16 } } },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              const i = ctx.dataIndex;
+              const v = ctx.parsed.y;
+              if (v == null) return ctx.dataset.label + ": —";
+              const lbl = ctx.dataset.label ? ctx.dataset.label + ": " : "";
+              if (ctx.dataset.label === "Force Sell" && fsByIndex[i]) {
+                return "🔴 Force sell " + fsByIndex[i].coin + " — " + fmtSigned(fsByIndex[i].pnl, 2);
+              }
+              if (ctx.datasetIndex === 0) {
+                const dp = deltas[i];
+                const dStr = (dp != null && i > 0) ? "  (Δ" + (dp >= 0 ? "+" : "") + dp.toFixed(2) + "%)" : "";
+                return lbl + "$" + v.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2}) + dStr;
+              }
+              return lbl + "$" + v.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+            }
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { maxTicksLimit: 12, color: "#94a3b8" }, grid: { color: "#1e293b" } },
+        y: { ticks: { color: "#94a3b8", callback: v => fmtAxisUsd(v) }, grid: { color: "#334155" } }
+      }
+    }
+  });
+}
+
+function fmtSigned(v, dec) {
+  const sign = v < 0 ? "-" : "+";
+  return sign + "$" + Math.abs(v).toFixed(dec);
+}
+function clsSign(v) { return v >= 0 ? "pos" : "neg"; }
+function fmtPctSigned(v) { return (v >= 0 ? "+" : "") + v.toFixed(2) + "%"; }
+
+async function fetchProfit(range) {
+  const d = await fetchJson("/api/profit?range=" + range);
+  renderProfit(d);
+}
+
+function renderProfit(d) {
+  const head = document.getElementById("profitHead");
+  const body = document.getElementById("profitBody");
+  const foot = document.getElementById("profitFoot");
+  const note = document.getElementById("profitNote");
+  head.textContent = "💰 Profit — " + (d.label || d.range || "—");
+  if (!d.rankings || d.rankings.length === 0) {
+    body.innerHTML = '<tr><td colspan="10" class="td-mute" style="text-align:center;padding:26px">No bots with data</td></tr>';
+    foot.innerHTML = "";
+    note.textContent = "";
+    return;
+  }
+  body.innerHTML = d.rankings.map(function(r, i) {
+    const tot = r.realized + r.unrealized;
+    return "<tr>"
+      + "<td>" + (i + 1) + "</td>"
+      + "<td>" + r.base_asset + "</td>"
+      + '<td class="r ' + clsSign(r.realized) + '">' + fmtSigned(r.realized, 4) + "</td>"
+      + '<td class="r ' + clsSign(r.pnl_pct) + '">' + fmtPctSigned(r.pnl_pct) + "</td>"
+      + '<td class="r ' + clsSign(r.unrealized) + '">' + fmtSigned(r.unrealized, 4) + "</td>"
+      + '<td class="r ' + clsSign(r.unrealized_pct) + '">' + fmtPctSigned(r.unrealized_pct) + "</td>"
+      + '<td class="r ' + clsSign(tot) + '">' + fmtSigned(tot, 4) + "</td>"
+      + '<td class="r ' + clsSign(r.total_pct) + '">' + fmtPctSigned(r.total_pct) + "</td>"
+      + '<td class="r">' + r.sold_count + "</td>"
+      + '<td class="r">' + r.active_count + "</td>"
+      + "</tr>";
+  }).join("");
+  const t = d.totals;
+  const totAll = t.realized + t.unrealized;
+  foot.innerHTML = "<tr>"
+    + '<td colspan="2">Σ Total</td>'
+    + '<td class="r ' + clsSign(t.realized) + '">' + fmtSigned(t.realized, 4) + "</td>"
+    + '<td class="r ' + clsSign(t.realized_pct) + '">' + fmtPctSigned(t.realized_pct) + "</td>"
+    + '<td class="r ' + clsSign(t.unrealized) + '">' + fmtSigned(t.unrealized, 4) + "</td>"
+    + '<td class="r ' + clsSign(t.unrealized_pct) + '">' + fmtPctSigned(t.unrealized_pct) + "</td>"
+    + '<td class="r ' + clsSign(totAll) + '">' + fmtSigned(totAll, 4) + "</td>"
+    + '<td class="r ' + clsSign(t.total_pct) + '">' + fmtPctSigned(t.total_pct) + "</td>"
+    + '<td class="r td-mute" colspan="2">' + t.bot_count + " bots</td>"
+    + "</tr>";
+  note.textContent = "Realized = sold blocks in period · Unrealized valued at latest hourly snapshot price (up to 1h stale) · Ranked by realized";
+}
+
+document.getElementById("profitToggle").addEventListener("click", function() {
+  const btn = this;
+  const col = document.getElementById("profitCollapse");
+  profitOpen = !profitOpen;
+  btn.classList.toggle("open", profitOpen);
+  btn.setAttribute("aria-expanded", profitOpen ? "true" : "false");
+  col.classList.toggle("open", profitOpen);
+  if (profitOpen) { fetchProfit(state.range).catch(function(e){ console.error("profit", e); }); }
+});
+
+let blocksOpen = false;
+let blocksFilter = "all";
+let blocksData = null;
+let recentData = null;
+
+function fmtPrice(v) {
+  if (v == null) return "—";
+  const a = Math.abs(v);
+  if (a < 1) return v.toFixed(6);
+  if (a < 100) return v.toFixed(4);
+  return v.toLocaleString(undefined, {maximumFractionDigits:2, minimumFractionDigits:2});
+}
+function fmtTimeLabel(iso) {
+  if (!iso) return "?";
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return mm + "-" + dd + " " + hh + ":" + mi;
+  } catch { return iso; }
+}
+function fmtAge(days) {
+  if (days == null) return "—";
+  if (days >= 1) return Math.floor(days) + "d";
+  if (days * 24 >= 1) return Math.floor(days * 24) + "h";
+  if (days * 1440 >= 1) return Math.floor(days * 1440) + "m";
+  return "just now";
+}
+function fmtAgeAgo(days) {
+  const s = fmtAge(days);
+  return s === "—" ? "" : (s === "just now" ? s : s + " ago");
+}
+function fmtTimeAgo(iso) {
+  if (!iso) return "?";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  const sec = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (sec < 0) return "just now";
+  if (sec < 60) return "just now";
+  const mins = Math.floor(sec / 60);
+  if (mins < 60) return mins + " min" + (mins === 1 ? "" : "s") + " ago";
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + " hour" + (hrs === 1 ? "" : "s") + " ago";
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return days + " day" + (days === 1 ? "" : "s") + " ago";
+  const weeks = Math.floor(days / 7);
+  if (weeks < 5) return weeks + " week" + (weeks === 1 ? "" : "s") + " ago";
+  const months = Math.floor(days / 30);
+  if (months < 12) return months + " month" + (months === 1 ? "" : "s") + " ago";
+  const years = Math.floor(days / 365);
+  return years + " year" + (years === 1 ? "" : "s") + " ago";
+}
+
+async function fetchBlocks() {
+  const url = "/api/blocks" + (state.period ? "?period=" + encodeURIComponent(state.period) : "");
+  blocksData = await fetchJson(url);
+  renderBlocks();
+}
+
+async function renderPeriods() {
+  try {
+    const d = await fetchJson("/api/periods");
+    const list = d.periods || [];
+    const cur = d.current || {};
+    const acct = state.account || (list.length ? list[0].account : "");
+    const my = list.filter(function(p) { return p.account === acct; });
+    const open = my.find(function(p) { return p.status === "open"; }) || null;
+    // Periode card + banner
+    const perVal = document.getElementById("perVal");
+    const perSub = document.getElementById("perSub");
+    const banner = document.getElementById("periodBanner");
+    if (!open) {
+      perVal.textContent = "—";
+      perVal.className = "stat-big flat";
+      perSub.textContent = "tidak ada periode open";
+      banner.textContent = "🆕 Belum ada periode open — akun mulai dari awal. Buka periode: ./scripts/periode_open.sh";
+      banner.style.display = "";
+    } else {
+      perVal.textContent = "Periode " + open.period_no;
+      perVal.className = "stat-big " + (open.period_realized >= 0 ? "up" : "down");
+      const capTxt = open.start_equity != null ? "$" + Number(open.start_equity).toFixed(2) : "?";
+      perSub.textContent = "start " + (open.start_date || "?") +
+        " · capital " + capTxt +
+        " · realized " + fmtSigned(open.period_realized, 4) + " · " + open.bought + " blk";
+      banner.style.display = "none";
+    }
+    // Period dropdown (blocks filter) — default = the active open period
+    const sel = document.getElementById("periodSel");
+    const prev = state.period;
+    sel.innerHTML = '<option value="">Semua</option>' + my.map(function(p) {
+      const label = "Periode " + p.period_no + (p.end_date ? " (closed " + p.end_date + ")" : " (open)");
+      return '<option value="' + p.period_no + '">' + label + '</option>';
+    }).join("");
+    const defaultPeriod = open ? String(open.period_no) : "";
+    state.period = (prev && my.some(function(p) { return String(p.period_no) === prev; })) ? prev : defaultPeriod;
+    sel.value = state.period;
+    if (blocksData && state.period !== prev) { fetchBlocks().catch(function(e){ console.error("blocks", e); }); }
+  } catch (e) { console.error("periods", e); }
+}
+
+function renderBlocks() {
+  const d = blocksData;
+  if (!d) return;
+  const head = document.getElementById("blocksHead");
+  const list = document.getElementById("blocksList");
+  const note = document.getElementById("blocksNote");
+  const t = d.totals || {};
+  const expDays = t.expired_days_threshold;
+  const expTxt = expDays && expDays > 0 ? " · expiry after " + expDays + "d" : "";
+  head.textContent = "📦 Blocks — " + (t.bot_count || 0) + " bots · " + (t.active_blocks || 0) + " active · unrealized " + fmtSigned(t.unrealized_total || 0, 4) + expTxt;
+
+  let bots = (d.bots || []).slice();
+  if (blocksFilter === "active") bots = bots.filter(function(b) { return b.active_count > 0; });
+  else if (blocksFilter === "idle") bots = bots.filter(function(b) { return b.active_count === 0; });
+
+  if (bots.length === 0) {
+    list.innerHTML = '<div class="blocks-empty">No bots match this filter.</div>';
+    note.textContent = "";
+    return;
+  }
+  list.innerHTML = bots.map(renderBotSection).join("");
+  note.textContent = "Valued at latest hourly snapshot price (up to 1h stale) · Sorted by worst unrealized P&L · Recent sold = last 3";
+}
+
+function renderBotSection(b) {
+  const upnlCls = b.unrealized_total >= 0 ? "pos" : "neg";
+  const realCls = b.realized_pnl >= 0 ? "pos" : "neg";
+  const header = '<div class="blocks-bot-head">'
+    + '<span class="blocks-bot-name">' + b.bot_name + ' · ' + b.base_asset + '</span>'
+    + '<span class="blocks-bot-stats">'
+      + '<span>' + b.active_count + ' active / ' + b.sold_count + ' sold</span>'
+      + '<span class="upnl ' + upnlCls + '">unreal ' + fmtSigned(b.unrealized_total, 4) + '</span>'
+      + '<span class="' + realCls + '">realized ' + fmtSigned(b.realized_pnl, 4) + '</span>'
+    + '</span>'
+  + '</div>';
+
+  let body;
+  if (b.active_count === 0) {
+    body = '<div class="blocks-empty">Idle (no active blocks) · start price ' + fmtPrice(b.start_price) + ' · current ' + fmtPrice(b.current_price) + '</div>';
+  } else {
+    body = '<table class="blocks-table">'
+      + '<thead><tr>'
+        + '<th>#</th><th>Mode</th>'
+        + '<th class="r">Entry</th><th class="r">Now</th><th class="r">Unreal</th>'
+        + '<th class="r">Max ↑</th><th class="r">Min ↓</th>'
+        + '<th class="r">Value</th><th class="r">Age</th><th>Time</th>'
+      + '</tr></thead>'
+      + '<tbody>' + b.active_blocks.map(renderActiveRow).join('') + '</tbody>'
+    + '</table>';
+  }
+
+  let recent = "";
+  if (b.recent_sold && b.recent_sold.length > 0) {
+    recent = '<div class="blocks-recent">'
+      + '<div class="blocks-recent-title">Recent sold (last ' + b.recent_sold.length + ')</div>'
+      + '<table class="blocks-table">'
+        + '<thead><tr>'
+          + '<th>#</th><th>Reason</th>'
+          + '<th class="r">Entry</th><th class="r">Sold</th><th class="r">P&L</th>'
+          + '<th class="r">Age</th><th>Sold at</th>'
+        + '</tr></thead>'
+        + '<tbody>' + b.recent_sold.map(renderSoldRow).join('') + '</tbody>'
+      + '</table>'
+    + '</div>';
+  }
+
+  return '<div class="blocks-bot">' + header + body + recent + '</div>';
+}
+
+function renderActiveRow(blk) {
+  let modeCell;
+  if (blk.tp_mode === "trailing") {
+    modeCell = blk.trail_active
+      ? '<span class="badge badge-trail-on">TRAIL ON</span>'
+      : '<span class="badge badge-mode">trail</span>';
+  } else {
+    modeCell = '<span class="badge badge-mode">fixed</span>';
+  }
+  let badge = "";
+  if (blk.status === "expired") badge = ' <span class="badge badge-expired">EXPIRED</span>';
+  else if (blk.status === "expiring_soon") badge = ' <span class="badge badge-soon">SOON</span>';
+  const upnlCls = (blk.unreal_usd == null) ? "td-mute" : (blk.unreal_usd >= 0 ? "pos" : "neg");
+  const maxCls = (blk.max_pct == null) ? "td-mute" : (blk.max_pct >= 0 ? "pos" : "neg");
+  const minCls = (blk.min_pct == null) ? "td-mute" : (blk.min_pct >= 0 ? "pos" : "neg");
+  const unrealCell = blk.unreal_usd == null
+    ? '<span class="td-mute">—</span>'
+    : fmtSigned(blk.unreal_usd, 4) + '<br><span class="blocks-sub">' + fmtPctSigned(blk.unreal_pct) + '</span>';
+  const maxCell = blk.max_price == null
+    ? '<span class="td-mute">—</span>'
+    : fmtPrice(blk.max_price) + '<br><span class="blocks-sub">' + fmtPctSigned(blk.max_pct) + '</span>';
+  const minCell = blk.min_price == null
+    ? '<span class="td-mute">—</span>'
+    : fmtPrice(blk.min_price) + '<br><span class="blocks-sub">' + fmtPctSigned(blk.min_pct) + '</span>';
+  return '<tr>'
+    + '<td>' + blk.id + badge + '</td>'
+    + '<td>' + modeCell + '</td>'
+    + '<td class="r">' + fmtPrice(blk.entry_price) + '</td>'
+    + '<td class="r">' + fmtPrice(blk.now_price) + '</td>'
+    + '<td class="r ' + upnlCls + '">' + unrealCell + '</td>'
+    + '<td class="r ' + maxCls + '">' + maxCell + '</td>'
+    + '<td class="r ' + minCls + '">' + minCell + '</td>'
+    + '<td class="r">$' + (blk.value || 0).toFixed(2) + '</td>'
+    + '<td class="r">' + (blk.age_days != null ? fmtAge(blk.age_days) : '—') + '</td>'
+    + '<td>' + fmtTimeLabel(blk.entry_time) + '</td>'
+  + '</tr>';
+}
+
+let snapData = [];
+let snapBoundary = "all";
+
+async function renderSnapshots() {
+  try {
+    const url = "/api/period_snapshots" + (state.account ? "?account=" + encodeURIComponent(state.account) : "");
+    const d = await fetchJson(url);
+    snapData = d.snapshots || [];
+    const sel = document.getElementById("snapPeriodSel");
+    const periods = {};
+    snapData.forEach(function(s){ periods[s.period_no] = 1; });
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Semua</option>' + Object.keys(periods).sort().reverse().map(function(p){ return '<option value="' + p + '">Periode ' + p + '</option>'; }).join("");
+    if (cur && periods[cur]) sel.value = cur;
+    drawSnap();
+  } catch (e) { console.error("snapshots", e); }
+}
+
+function snapRows() {
+  const per = document.getElementById("snapPeriodSel").value;
+  let rows = snapData;
+  if (per) rows = rows.filter(function(s){ return String(s.period_no) === per; });
+  if (snapBoundary !== "all") rows = rows.filter(function(s){ return s.boundary === snapBoundary; });
+  return rows;
+}
+
+function drawSnap() {
+  const list = document.getElementById("snapList");
+  const pre = document.getElementById("snapPre");
+  const note = document.getElementById("snapNote");
+  pre.textContent = "";
+  let rows = snapRows();
+  if (!rows.length) { list.innerHTML = '<div class="blocks-empty">Belum ada snapshot (terjadi saat periode open/close).</div>'; note.textContent=""; return; }
+  // latest row = highest period/boundary/version
+  const latest = rows.slice().sort(function(a,b){ return (b.period_no-a.period_no) || (a.boundary===b.boundary?0:(a.boundary==="open"?-1:1)) || (b.version-a.version); })[0];
+  const batch = rows.filter(function(s){ return s.period_no===latest.period_no && s.boundary===latest.boundary && s.version===latest.version; });
+  const groupKey = latest.period_no + " [" + latest.boundary + "] v" + latest.version;
+  list.innerHTML = '<div class="snap-head">Periode ' + groupKey + ' · ' + batch.length + ' file</div>'
+    + '<div class="snap-files">' + batch.map(function(s){
+        return '<button class="snap-file" data-idx="' + snapData.indexOf(s) + '">' + s.env_name + '</button>';
+      }).join(" ") + '</div>';
+  list.querySelectorAll(".snap-file").forEach(function(b){
+    b.addEventListener("click", function(){
+      const s = snapData[parseInt(b.dataset.idx, 10)];
+      pre.textContent = (s ? s.content : "");
+      pre.classList.add("open");
+      b.classList.add("active");
+    });
+  });
+  note.textContent = "klik file untuk lihat isi (menampilkan versi terakhir di filter saat ini).";
+}
+
+function snapDiff() {
+  const pre = document.getElementById("snapPre");
+  const per = document.getElementById("snapPeriodSel").value;
+  const open = snapRows().filter(function(s){ return s.boundary==="open" && (!per || String(s.period_no)===per); });
+  const close = snapRows().filter(function(s){ return s.boundary==="close" && (!per || String(s.period_no)===per); });
+  if (!open.length || !close.length) { pre.textContent = "Butuh snapshot open & close untuk periode ini."; pre.classList.add("open"); return; }
+  const ov = open[0].version, cv = close[0].version;
+  const byName = function(rows, v){ const m={}; rows.forEach(function(s){ if(s.version===v) m[s.env_name]=s.content; }); return m; };
+  const o = byName(open, ov), c = byName(close, cv);
+  let out = "";
+  Object.keys(o).concat(Object.keys(c)).sort().forEach(function(name){
+    if (!(name in o)) { out += "\n[" + name + "] hanya di CLOSE (ditambahkan)\n"; return; }
+    if (!(name in c)) { out += "\n[" + name + "] hanya di OPEN (dihapus)\n"; return; }
+    if (o[name] === c[name]) return;
+    out += "\n── " + name + " (BERUBAH) ──\n";
+    const al = o[name].split("\n"), bl = c[name].split("\n");
+    const n = Math.max(al.length, bl.length);
+    for (let i=0;i<n;i++){
+      const a = i<al.length ? al[i] : "", b = i<bl.length ? bl[i] : "";
+      if (a !== b) out += "- " + a + "\n+ " + b + "\n";
+    }
+  });
+  pre.textContent = out || "open v" + ov + " dan close v" + cv + " IDENTIK.";
+  pre.classList.add("open");
+}
+
+async function renderPeriodPnl() {
+  try {
+    const d = await fetchJson("/api/periods");
+    const list = d.periods || [];
+    const acct = state.account || (list.length ? list[0].account : "");
+    const my = list.filter(function(p){ return p.account === acct; });
+    const body = document.getElementById("pnlBody");
+    const foot = document.getElementById("pnlFoot");
+    if (!my.length) {
+      body.innerHTML = '<tr><td colspan="11" class="blocks-empty">Belum ada periode.</td></tr>';
+      foot.innerHTML = "";
+      document.getElementById("pnlNote").textContent = "";
+      return;
+    }
+    const fv = window.__fundingValue;
+    const fp = window.__fundingPct;
+    body.innerHTML = my.map(function(p){
+      const net = p.net != null ? p.net : 0;
+      const netCls = net > 0 ? "pos" : (net < 0 ? "neg" : "");
+      const netPct = p.net_pct != null ? (p.net_pct > 0 ? "+" : "") + p.net_pct.toFixed(2) + "%" : "—";
+      const eq = p.end_equity != null ? "$" + p.end_equity.toFixed(2) : "—";
+      const days = p.days != null ? p.days + "d" : "—";
+      const succ = p.success_pct != null ? p.success_pct.toFixed(0) + "%" : "—";
+      const dates = (p.start_date || "?") + " → " + (p.end_date || "sekarang");
+      const dd = p.max_dd_pct;
+      const ddTxt = dd != null ? (dd > 0 ? "-" + dd.toFixed(2) + "%" : "0.00%") : "—";
+      let row = '<tr>'
+        + '<td>Periode ' + p.period_no + '</td>'
+        + '<td>' + p.status + '</td>'
+        + '<td>' + dates + '</td>'
+        + '<td class="r">' + p.bought + '</td>'
+        + '<td class="r">' + p.sold + '</td>'
+        + '<td class="r">' + days + '</td>'
+        + '<td class="r">' + succ + '</td>'
+        + '<td class="r">' + eq + '</td>'
+        + '<td class="r ' + netCls + '">' + (net>0?"+":"") + net.toFixed(2) + '</td>'
+        + '<td class="r ' + netCls + '">' + netPct + '</td>'
+        + '<td class="r ' + (dd != null && dd > 0 ? "neg" : "") + '" title="Max drawdown equity periode (snapshot per jam)">' + ddTxt + '</td>'
+        + '</tr>';
+      // Running period only: indented line with the funding-wallet USD1 (the
+      // realized profit parked in funding) + its % of total capital. Always
+      // shown for the open period (even when the live funding read is
+      // unavailable) so it is never silently hidden.
+      if (p.status === "open") {
+        row += '<tr class="pnl-sub">'
+          + '<td colspan="8" class="pnl-sub-label">↳ Realized profit Periode ' + p.period_no + ' (funding USD1)</td>'
+          + '<td class="r up">' + (fv != null ? fmtUsd(fv) : "—") + '</td>'
+          + '<td class="r up">' + (fp != null ? fp.toFixed(2) + "%" : "—") + '</td>'
+          + '<td></td>'
+          + '</tr>';
+      }
+      return row;
+    }).join("");
+    // Footer: sum Net P/L across every period of the selected account, plus the
+    // running period's realized profit parked in funding USD1 (when open). The
+    // TOTAL % is intentionally left blank. Red = loss, green = profit.
+    let tNet = 0, hasNet = false, hasOpen = false;
+    my.forEach(function(p){
+      if (p.net != null) { tNet += p.net; hasNet = true; }
+      if (p.status === "open") { hasOpen = true; }
+    });
+    // TOTAL Net P/L also includes the running period's realized profit parked in
+    // funding USD1 (window.__fundingValue). The TOTAL % is intentionally blank.
+    const tNetAdj = (hasOpen && fv != null) ? tNet + fv : tNet;
+    const tCls = tNetAdj > 0 ? "pos" : (tNetAdj < 0 ? "neg" : "");
+    const tNetTxt = hasNet ? (tNetAdj > 0 ? "+" : "") + tNetAdj.toFixed(2) : "—";
+    foot.innerHTML = '<tr>'
+      + '<td>TOTAL</td>'
+      + '<td></td><td></td><td></td><td></td><td></td><td></td><td></td>'
+      + '<td class="r ' + tCls + '">' + tNetTxt + '</td>'
+      + '<td class="r ' + tCls + '">—</td>'
+      + '<td></td>'
+      + '</tr>';
+    const cap = my[0].start_equity_eff != null ? "$" + Number(my[0].start_equity_eff).toFixed(2) : "?";
+    document.getElementById("pnlNote").textContent =
+      "Net P/L (periode tutup) = profit yang diparkir ke funding (USD1/USDC); periode rugi = equity akhir − start_equity. Net P/L (periode berjalan) = equity live − extra_capital − start_equity (" + cap + "). Merah = rugi. Max DD = penurunan equity terbesar dari puncak (snapshot per jam, tanpa koreksi injeksi).";
+  } catch (e) { console.error("pnl", e); }
+}
+
+document.getElementById("pnlToggle").addEventListener("click", function() {
+  const col = document.getElementById("pnlCollapse");
+  const open = this.classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+  col.classList.toggle("open", open);
+  if (open) renderPeriodPnl().catch(function(e){ console.error("pnl", e); });
+});
+
+document.getElementById("snapToggle").addEventListener("click", function() {
+  const col = document.getElementById("snapCollapse");
+  const open = this.classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+  col.classList.toggle("open", open);
+  if (open && !snapData.length) renderSnapshots().catch(function(e){ console.error("snap", e); });
+});
+document.getElementById("snapBoundarySeg").addEventListener("click", function(e) {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#snapBoundarySeg button").forEach(function(x){ x.classList.remove("active"); });
+  b.classList.add("active");
+  snapBoundary = b.dataset.b;
+  drawSnap();
+});
+document.getElementById("snapPeriodSel").addEventListener("change", function(){ drawSnap(); });
+document.getElementById("snapDiffBtn").addEventListener("click", function(){ snapDiff(); });
+
+function renderSoldRow(blk) {
+  const pnlCls = blk.realized_pnl >= 0 ? "pos" : "neg";  return '<tr>'
+    + '<td>' + blk.id + '</td>'
+    + '<td><span class="badge badge-mode">' + (blk.sold_reason_label || blk.sold_reason || '?') + '</span></td>'
+    + '<td class="r">' + fmtPrice(blk.entry_price) + '</td>'
+    + '<td class="r">' + fmtPrice(blk.sold_price) + '</td>'
+    + '<td class="r ' + pnlCls + '">' + fmtSigned(blk.realized_pnl, 4) + '</td>'
+    + '<td class="r">' + (blk.age_days != null ? fmtAge(blk.age_days) : '—') + '</td>'
+    + '<td title="' + fmtTimeLabel(blk.sold_time) + '">' + fmtTimeAgo(blk.sold_time) + '</td>'
+  + '</tr>';
+}
+
+document.getElementById("blocksToggle").addEventListener("click", function() {
+  const btn = this;
+  const col = document.getElementById("blocksCollapse");
+  blocksOpen = !blocksOpen;
+  btn.classList.toggle("open", blocksOpen);
+  btn.setAttribute("aria-expanded", blocksOpen ? "true" : "false");
+  col.classList.toggle("open", blocksOpen);
+  if (blocksOpen) {
+    if (!blocksData) {
+      fetchBlocks().catch(function(e){ console.error("blocks", e); });
+    } else {
+      renderBlocks();
+    }
+  }
+});
+
+document.getElementById("blocksFilterSeg").addEventListener("click", function(e) {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#blocksFilterSeg button").forEach(function(x) { x.classList.remove("active"); });
+  b.classList.add("active");
+  blocksFilter = b.dataset.filter;
+  if (blocksData) renderBlocks();
+});
+
+async function fetchRecent() {
+  recentData = await fetchJson("/api/recent_sells");
+  renderRecent();
+}
+
+function renderRecent() {
+  const d = recentData;
+  if (!d) return;
+  const body = document.getElementById("recentBody");
+  const foot = document.getElementById("recentFoot");
+  const rows = d.rows || [];
+  const tot = d.totals || {};
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="12" class="blocks-empty">Belum ada realized di periode ini.</td></tr>';
+    foot.innerHTML = "";
+  } else {
+    body.innerHTML = rows.map(function(r){
+      const pnlCls = r.realized_pnl > 0 ? "pos" : (r.realized_pnl < 0 ? "neg" : "");
+      const pctTxt = r.pnl_pct != null ? (r.pnl_pct > 0 ? "+" : "") + r.pnl_pct.toFixed(2) + "%" : "—";
+      return '<tr>'
+        + '<td title="' + fmtTimeLabel(r.sold_time) + '">' + fmtTimeAgo(r.sold_time) + '</td>'
+        + '<td>' + r.coin + '</td>'
+        + '<td class="r">' + fmtPrice(r.entry_price) + '</td>'
+        + '<td class="r">' + fmtPrice(r.sold_price) + '</td>'
+        + '<td class="r">' + fmtPrice(r.mark_price) + '</td>'
+        + '<td class="r">' + rtQty(r.qty) + '</td>'
+        + '<td class="r">' + rtMoney(r.cost) + '</td>'
+        + '<td class="r">' + (r.proceeds != null ? rtMoney(r.proceeds) : '—') + '</td>'
+        + '<td class="r ' + pnlCls + '">' + fmtSigned(r.realized_pnl, 4) + '</td>'
+        + '<td class="r ' + pnlCls + '">' + pctTxt + '</td>'
+        + '<td><span class="badge badge-mode">' + (r.sold_reason_label || r.sold_reason || '?') + '</span></td>'
+        + '<td class="r">' + (r.age_days != null ? fmtAge(r.age_days) : '—') + '</td>'
+        + '</tr>';
+    }).join("");
+    const tCls = tot.total_pnl > 0 ? "pos" : (tot.total_pnl < 0 ? "neg" : "");
+    const wr = tot.win_rate != null ? tot.win_rate.toFixed(0) + "%" : "—";
+    foot.innerHTML = '<tr>'
+      + '<td>TOTAL (' + (tot.count || 0) + ')</td>'
+      + '<td></td><td></td><td></td><td></td><td></td><td></td><td></td>'
+      + '<td class="r ' + tCls + '">' + fmtSigned(tot.total_pnl || 0, 4) + '</td>'
+      + '<td class="r ' + tCls + '">' + wr + '</td>'
+      + '<td></td><td></td>'
+      + '</tr>';
+  }
+  document.getElementById("recentNote").textContent =
+    "Realized periode aktif, 40 terbaru. Amount = P&L (USDT), % = amount / modal ×100. Hijau profit, merah rugi. Age = durasi hold (masuk→exit).";
+}
+
+document.getElementById("recentToggle").addEventListener("click", function() {
+  const btn = this;
+  const col = document.getElementById("recentCollapse");
+  const open = btn.classList.toggle("open");
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  col.classList.toggle("open", open);
+  if (open) fetchRecent().catch(function(e){ console.error("recent", e); });
+});
+
+document.getElementById("rangeSeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#rangeSeg button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  state.range = b.dataset.range;
+  render().catch(err => console.error(err));
+  updateForceSell().catch(err => console.error("forceSell", err));
+  if (profitOpen) { fetchProfit(state.range).catch(function(e){ console.error("profit", e); }); }
+});
+document.getElementById("coinSel").addEventListener("change", e => {
+  state.coin = e.target.value;
+  // The [equity]/[usdt] overlay sub-tab only applies to the Total Equity
+  // view (cash_usdt is account-wide). Hide it for per-coin selections.
+  const oc = document.getElementById("overlayControls");
+  if (oc) oc.style.display = (state.coin === "total") ? "" : "none";
+  render().catch(err => console.error(err));
+});
+document.getElementById("overlaySeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#overlaySeg button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  state.overlay = b.dataset.overlay;
+  const bc = document.getElementById("buyCoinControls");
+  if (bc) bc.style.display = (state.overlay === "usdc") ? "" : "none";
+  render().catch(err => console.error(err));
+});
+document.getElementById("buyCoinSel").addEventListener("change", e => {
+  state.buyCoin = e.target.value;
+  render().catch(err => console.error(err));
+});
+document.getElementById("periodSel").addEventListener("change", e => {
+  state.period = e.target.value;
+  fetchBlocks().catch(err => console.error("blocks", err));
+});
+
+let _spotWs = null;
+function rtMoney(v) { if (v == null || isNaN(v)) return "—"; return "$" + Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function rtQty(v) { if (v == null) return "—"; return Number(v).toLocaleString(undefined,{maximumFractionDigits:4,minimumFractionDigits:0}); }
+function rtEsc(s) { return String(s).replace(/[&<>"']/g, function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+function spotBadge(state, txt) {
+  const b = document.getElementById("spotLiveBadge");
+  if (!b) return;
+  b.textContent = txt;
+  b.style.color = state === "live" ? "#16a34a" : (state === "off" ? "#94a3b8" : "#f59e0b");
+}
+function renderSpotData(f) {
+  const has = f && typeof f.equity === "number";
+  const setBig = function(id, val, signedMode) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!has) { el.textContent = "—"; el.className = "stat-big flat"; return; }
+    if (signedMode) { el.textContent = fmtUsd(val); el.className = "stat-big " + (val>0?"up":(val<0?"down":"flat")); }
+    else { el.textContent = rtMoney(val); el.className = "stat-big " + (val<0?"down":"flat"); }
+  };
+  setBig("spotEqVal", has ? f.equity : null, false);
+  setBig("spotCashVal", has ? f.cash : null, false);
+  // Unrealized PnL = sum of each coin's unrealized (qty_active vs avg entry).
+  const unr = has ? (f.coins || []).reduce(function(s,c){ return s + (c.unrealized || 0); }, 0) : null;
+  setBig("spotUpnlVal", unr, true);
+  const usub = document.getElementById("spotUpnlSub");
+  if (usub) usub.textContent = has ? "qty active vs avg entry · live" : "—";
+
+  const ec = window.__atEc || 0;
+  // Guard: a funded account should never report equity <= 0 — that signals a
+  // relay read failure (stale/rotated API key → -2015 → empty balances). Skip
+  // the live overwrite in that case so the baked snapshot cards are not wiped
+  // into ~-100% / -99.98%.
+  const eqOk = has && f.equity > 0;
+  // All-Time P&L card (under the overlay tabs) — realtime from this frame's
+  // LIVE equity, on the injection-consistent basis (equity − extra_capital −
+  // total_capital). See renderAllTimeCard.
+  renderAllTimeCard(has ? f.equity : null, null);
+  // Move the Periode/All-Time card in realtime by recomputing it from the
+  // LIVE equity — independent of the All-Time P&L card above.
+  // The card's `from` is a fixed capital base; its `to` is the current equity
+  // minus extra_capital, so `to = f.equity - ec` is always correct. (Replaces
+  // the fragile baked+delta approach that froze the card when the baked
+  // snapshot predated the UTC-midnight rollover — see
+  // applyLiveEquityToWindowCards.)
+  if (eqOk) {
+    applyLiveEquityToWindowCards(f.equity, ec);
+  }
+  const subC = document.getElementById("spotCashSub");
+  if (subC) subC.textContent = has ? "stablecoin free · live" : "—";
+
+  document.getElementById("spotCount").textContent = has ? "(" + f.coins.length + ")" : "";
+  const body = document.getElementById("spotRows");
+  const foot = document.getElementById("spotFoot");
+  if (!body || !foot) return;
+  body.innerHTML = ""; foot.innerHTML = "";
+  const coins = has ? (f.coins || []) : [];
+  if (!coins.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td"); td.colSpan = 7; td.className = "td-mute";
+    td.textContent = has ? "Tidak ada coin tersimpan." : "Menunggu data live…";
+    tr.appendChild(td); body.appendChild(tr);
+  } else {
+    coins.forEach(function (c) {
+      const tr = document.createElement("tr");
+      const unreal = c.unrealized;
+      const unrealStr = (unreal == null) ? '<td class="r td-mute">—</td>'
+        : '<td class="r ' + clsSign(unreal) + '">' + fmtSigned(unreal, 2) + "</td>";
+      tr.innerHTML =
+        "<td>" + rtEsc(String(c.coin)) + "</td>" +
+        '<td class="r">' + rtQty(c.balance) + "</td>" +
+        '<td class="r">' + (c.qty_active > 0 ? rtQty(c.qty_active) : "—") + "</td>" +
+        '<td class="r">' + (c.avg_entry ? fmtPrice(c.avg_entry) : "—") + "</td>" +
+        '<td class="r">' + (c.mark ? fmtPrice(c.mark) : "—") + "</td>" +
+        '<td class="r">' + rtMoney(c.value) + "</td>" + unrealStr;
+      body.appendChild(tr);
+    });
+    const tValue = coins.reduce((s,c)=>s+(c.value||0),0);
+    const tUnr = coins.reduce((s,c)=>s+(c.unrealized||0),0);
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>TOTAL</td><td class='r'></td><td class='r'></td><td class='r'></td><td class='r'></td>"
+      + '<td class="r">' + rtMoney(tValue) + "</td>"
+      + '<td class="r ' + (tUnr>0?"pos":(tUnr<0?"neg":"td-mute")) + '">' + (tUnr? fmtSigned(tUnr,2):"—") + "</td>";
+    foot.appendChild(tr);
+  }
+}
+function renderSpotLive() {
+  const wrap = document.getElementById("spotLiveWrap");
+  if (!wrap) return;
+  const acct = SNAP ? (SNAP.account || ((SNAP.accounts || [])[0])) : "";
+  if (!acct) { spotBadge("off", "no account"); return; }
+  if (_spotWs) { try { _spotWs.close(); } catch (_) {} _spotWs = null; }
+  let base = new URLSearchParams(location.search).get("ws") || "wss://ws.kebonjeruk.xyz/ws";
+  base += (base.indexOf("?") >= 0 ? "&" : "?") + "market=spot&account=" + encodeURIComponent(acct);
+  let ws;
+  try { ws = new WebSocket(base); } catch (e) { return; }
+  _spotWs = ws;
+  ws.onopen = function () { spotBadge("live", "● LIVE"); };
+  ws.onmessage = function (ev) { try { renderSpotData(JSON.parse(ev.data)); } catch (e) { console.warn("spot ws frame", e); } };
+  ws.onclose = function () { spotBadge("off", "· snapshot/offline — reconnect…"); _spotWs = null; setTimeout(renderSpotLive, 4000); };
+  ws.onerror = function () { try { ws.close(); } catch (_) {} };
+}
+(function () {
+  const btn = document.getElementById("spotToggle");
+  const col = document.getElementById("spotCollapse");
+  if (btn && col) {
+    btn.addEventListener("click", function () {
+      const open = btn.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      col.classList.toggle("open", open);
+      const ch = document.getElementById("spotChevron");
+      if (ch) ch.textContent = open ? "▾" : "▸";
+    });
+  }
+})();
+
+(async function init() {
+  await resolveAccount();
+  await loadCoins();
+  await loadBuyCoins();
+   await fetchStats();
+   renderSpotLive();
+   await render();
+  await updateForceSell();
+  await renderPeriods();
+  await renderSnapshots();
+  await renderPeriodPnl();
+  // Auto-expand the Periode P&L card so per-period profit/loss is visible
+  // without clicking (closed accounts especially).
+  try {
+    const pnlBtn = document.getElementById("pnlToggle");
+    pnlBtn.classList.add("open");
+    pnlBtn.setAttribute("aria-expanded", "true");
+    document.getElementById("pnlCollapse").classList.add("open");
+  } catch (e) { console.warn("pnl autopen", e); }
+  if (SNAP) {
+    legendEl.textContent += "  ·  📸 snapshot " + (SNAP.generated_at || "");
+  } else {
+    setInterval(fetchStats, 60000);
+  }
+})().catch(err => { legendEl.textContent = "Error: " + err; console.error(err); });
+</script>
+</body>
+</html>
